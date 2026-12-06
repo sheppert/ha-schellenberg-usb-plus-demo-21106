@@ -26,6 +26,7 @@ from .const import (
     CONF_BIDIRECTIONAL,
     CONF_CLOSE_TIME,
     CONF_INITIAL_POSITION,
+    CONF_MOTOR_TYPE,
     CONF_OPEN_TIME,
     CONF_REMOTE_ENUM,
     CONF_REMOTE_ID,
@@ -33,6 +34,7 @@ from .const import (
     EVENT_STARTED_MOVING_DOWN,
     EVENT_STARTED_MOVING_UP,
     EVENT_STOPPED,
+    MOTOR_TYPE_PREMIUM_TUBE,
     REMOTE_DEDUP_WINDOW,
     SIGNAL_CALIBRATION_COMPLETED,
     SIGNAL_DEVICE_EVENT,
@@ -121,6 +123,9 @@ class SchellenbergCover(CoverEntity, RestoreEntity):
         # Only timed motors may have a bound remote — bidirectional motors
         # use the device-event path instead and this field is ignored.
         self._remote_id: str | None = device_data_dict.get(CONF_REMOTE_ID)
+        # str | None; MOTOR_TYPE_PREMIUM_TUBE for premium tube motors, absent
+        # for every other motor (keeps their behaviour unchanged).
+        self._motor_type: str | None = device_data_dict.get(CONF_MOTOR_TYPE)
         # str | None; channel enum of the bound remote (v1.4). Absent on
         # legacy single-channel binds — register_remote tolerates None.
         self._remote_enum: str | None = device_data_dict.get(CONF_REMOTE_ENUM)
@@ -236,6 +241,8 @@ class SchellenbergCover(CoverEntity, RestoreEntity):
 
         # Register this entity with the API so it knows we're listening
         self._api.register_entity(self._device_id, self._device_enum)
+        if self._motor_type == MOTOR_TYPE_PREMIUM_TUBE:
+            self._api.register_premium_device(self._device_id)
 
         # Restore the last known state
         last_state = await self.async_get_last_state()

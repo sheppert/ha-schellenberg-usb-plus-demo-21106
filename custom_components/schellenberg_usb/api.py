@@ -36,6 +36,7 @@ from .const import (
     CMD_MANUAL_DOWN,
     CMD_MANUAL_UP,
     CMD_PAIR,
+    CMD_PREMIUM,
     CMD_REBOOT,
     CMD_SET_LOWER_ENDPOINT,
     CMD_SET_UPPER_ENDPOINT,
@@ -54,6 +55,10 @@ from .const import (
     MAX_DEVICE_ENUM,
     PAIRING_DEVICE_ENUM_START,
     PAIRING_TIMEOUT,
+    PREMIUM_KIND_PING_REPLY,
+    PREMIUM_KIND_STATUS,
+    PREMIUM_PING_PAYLOAD,
+    PREMIUM_PING_TIMEOUT,
     RECONNECT_BACKOFF_BASE,
     RECONNECT_BACKOFF_CAP,
     REMOTE_DEDUP_WINDOW,
@@ -93,6 +98,12 @@ class SchellenbergUsbApi:
         self._registered_devices: dict[
             str, str
         ] = {}  # Dict[device_id, device_enum] for registered entities
+        # Device ids of premium tube motors. Only frames from these ids get the
+        # premium "1F" decoding; every other device keeps the generic path.
+        self._premium_devices: set[str] = set()
+        # Pending premium ping: (reply enum high nibble, future -> motor id).
+        self._ping_future: tuple[str, asyncio.Future[str]] | None = None
+        self._ping_lock = asyncio.Lock()
         self._is_connecting = False
         self._pairing_future: asyncio.Future[str] | None = None
         self._stop_pairing_task: asyncio.Task[None] | None = (
@@ -500,6 +511,34 @@ class SchellenbergUsbApi:
                     incrementor,
                     command,
                 )
+
+                # [GATE 0] — premium tube motors ("1F" frames). Ping replies are
+                # consumed here (the replying motor may not be registered yet,
+                # e.g. during pairing). Status frames are translated to the
+                # generic 00/01/02 codes, but ONLY for registered premium
+                # motors; "1F" frames of any other device pass through unchanged.
+                if command == CMD_PREMIUM:
+                    premium_kind = message[12:14]
+                    premium_value = message[14:16]
+                    if premium_kind == PREMIUM_KIND_PING_REPLY and self._resolve_ping(
+                        device_enum, device_id
+                    ):
+                        return
+                    if device_id in self._premium_devices:
+                        if premium_kind == PREMIUM_KIND_STATUS and premium_value in (
+                            CMD_STOP,
+                            CMD_UP,
+                            CMD_DOWN,
+                        ):
+                            command = premium_value
+                        else:
+                            _LOGGER.debug(
+                                "Ignoring premium frame kind=%s value=%s from %s",
+                                premium_kind,
+                                premium_value,
+                                device_id,
+                            )
+                            return
 
                 # [GATE 1] — pairing-future: unchanged from existing code
                 # Gate 1 intentionally PRECEDES Gate 2 (dedup): the pairing
@@ -1032,6 +1071,50 @@ class SchellenbergUsbApi:
             # expected during teardown when disconnect() races with the delay sleep.
             _LOGGER.debug("Error stopping pairing mode (communication error): %s", err)
 
+    def register_premium_device(self, device_id: str) -> None:
+        """Mark a registered device as premium tube motor ("1F" decoding)."""
+        self._premium_devices.add(device_id)
+
+    def _resolve_ping(self, reply_enum: str, device_id: str) -> bool:
+        """Resolve a pending premium ping with the replying motor's id.
+
+        A motor answers a ping on enum XY with enum X<own status nibble>, so
+        only the high nibble identifies the ping. Returns True when the frame
+        was consumed as the reply to the pending ping.
+        """
+        if self._ping_future is None:
+            return False
+        expected_nibble, future = self._ping_future
+        if future.done() or reply_enum[:1].upper() != expected_nibble:
+            return False
+        _LOGGER.debug("Ping reply from device %s (enum=%s)", device_id, reply_enum)
+        self._safe_resolve_future(future, device_id)
+        return True
+
+    async def ping_device(
+        self, device_enum: str, timeout: float = PREMIUM_PING_TIMEOUT
+    ) -> str | None:
+        """Ping a premium tube motor on the given enum.
+
+        Only a motor that has learned the stick on this enum replies. Returns
+        the replying motor's device id, or None when nobody answered in time.
+        """
+        device_enum = device_enum.upper()
+        async with self._ping_lock:
+            future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+            self._ping_future = (device_enum[:1], future)
+            try:
+                await self.send_command(
+                    f"{CMD_TRANSMIT}{device_enum}9{CMD_PREMIUM}{PREMIUM_PING_PAYLOAD}",
+                    track_retry=False,
+                )
+                return await asyncio.wait_for(future, timeout=timeout)
+            except TimeoutError:
+                _LOGGER.debug("No ping reply on enum %s", device_enum)
+                return None
+            finally:
+                self._ping_future = None
+
     async def control_blind(self, device_enum: str, action: str) -> None:
         """Send a control command to a specific blind.
 
@@ -1114,6 +1197,7 @@ class SchellenbergUsbApi:
         After removal, messages from this device will be treated as unknown.
         """
         self._registered_devices.pop(device_id, None)
+        self._premium_devices.discard(device_id)
         _LOGGER.debug("Removed device %s from registered entities", device_id)
 
     def register_entity(self, device_id: str, device_enum: str) -> None:

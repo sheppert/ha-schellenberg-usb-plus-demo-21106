@@ -1,0 +1,186 @@
+"""Tests for premium tube motor support ("1F" status frames and ping)."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from homeassistant.core import HomeAssistant
+
+from custom_components.schellenberg_usb.api import SchellenbergUsbApi
+from custom_components.schellenberg_usb.const import (
+    CONF_BIDIRECTIONAL,
+    CONF_MOTOR_TYPE,
+    MOTOR_TYPE_PREMIUM_TUBE,
+    SIGNAL_DEVICE_EVENT,
+)
+from custom_components.schellenberg_usb.cover import SchellenbergCover
+
+DISPATCH = "custom_components.schellenberg_usb.api.async_dispatcher_send"
+MOTOR_ID = "ABC123"
+
+
+def _premium_api(hass: HomeAssistant) -> SchellenbergUsbApi:
+    """Return an API with one registered premium motor (enum 10)."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api.register_entity(MOTOR_ID, "10")
+    api.register_premium_device(MOTOR_ID)
+    return api
+
+
+def _device_events(mock_send: MagicMock, device_id: str) -> list[Any]:
+    """Return the commands dispatched to one device."""
+    signal = f"{SIGNAL_DEVICE_EVENT}_{device_id}"
+    return [c.args[2] for c in mock_send.call_args_list if c.args[1] == signal]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("frame", "expected"),
+    [
+        ("ss0AABC1231F820100B5", "01"),  # moving up
+        ("ss0AABC1231F820200B5", "02"),  # moving down
+        ("ss0AABC1231F820000B5", "00"),  # stopped
+    ],
+)
+async def test_premium_status_frames_translate_to_generic_codes(
+    hass: HomeAssistant, frame: str, expected: str
+) -> None:
+    """Status frames of a premium motor become the generic 00/01/02 events."""
+    api = _premium_api(hass)
+    with patch(DISPATCH) as mock_send:
+        api._handle_message(frame)
+    assert _device_events(mock_send, MOTOR_ID) == [expected]
+
+
+@pytest.mark.asyncio
+async def test_premium_status_frame_matches_on_id_regardless_of_enum(
+    hass: HomeAssistant,
+) -> None:
+    """The motor reports under its own status enum, not the stick's enum."""
+    api = _premium_api(hass)
+    with patch(DISPATCH) as mock_send:
+        api._handle_message("ss08ABC1231F820200B5")
+    assert _device_events(mock_send, MOTOR_ID) == ["02"]
+
+
+@pytest.mark.asyncio
+async def test_premium_unknown_kind_is_ignored(hass: HomeAssistant) -> None:
+    """Other 1F kinds from a premium motor do not reach the cover."""
+    api = _premium_api(hass)
+    with patch(DISPATCH) as mock_send:
+        api._handle_message("ss0AABC1231F110000B5")
+        api._handle_message("ss0AABC1231F820700B5")
+    assert _device_events(mock_send, MOTOR_ID) == []
+
+
+@pytest.mark.asyncio
+async def test_1f_frame_of_non_premium_device_is_unchanged(
+    hass: HomeAssistant,
+) -> None:
+    """Isolation: a registered non-premium device keeps the generic path."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api.register_entity(MOTOR_ID, "10")
+    with patch(DISPATCH) as mock_send:
+        api._handle_message("ss0AABC1231F820100B5")
+    assert _device_events(mock_send, MOTOR_ID) == ["1F"]
+
+
+@pytest.mark.asyncio
+async def test_ping_reply_without_pending_ping_is_unchanged(
+    hass: HomeAssistant,
+) -> None:
+    """Isolation: an FE frame is only consumed while a ping is pending."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api.register_entity(MOTOR_ID, "10")
+    with patch(DISPATCH) as mock_send:
+        api._handle_message("ss1AABC1231FFEBA00B7")
+    assert _device_events(mock_send, MOTOR_ID) == ["1F"]
+
+
+def _reply_after_send(api: SchellenbergUsbApi, reply: str | None) -> AsyncMock:
+    """Mock send_command; feed `reply` back as a received frame."""
+
+    async def _send(command: str, **_: Any) -> None:
+        if reply is not None:
+            asyncio.get_running_loop().call_soon(api._handle_message, reply)
+
+    return AsyncMock(side_effect=_send)
+
+
+@pytest.mark.asyncio
+async def test_ping_returns_replying_motor(hass: HomeAssistant) -> None:
+    """A ping on enum 10 resolves with the motor replying under enum 1x."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api.send_command = _reply_after_send(api, "ss1AABC1231FFEBA00B7")  # type: ignore[method-assign]
+    with patch(DISPATCH) as mock_send:
+        result = await api.ping_device("10")
+    assert result == MOTOR_ID
+    api.send_command.assert_awaited_once_with("ss1091F0200", track_retry=False)  # type: ignore[attr-defined]
+    assert _device_events(mock_send, MOTOR_ID) == []  # reply consumed
+    assert api._ping_future is None
+
+
+@pytest.mark.asyncio
+async def test_ping_ignores_reply_for_other_enum(hass: HomeAssistant) -> None:
+    """A reply whose high nibble does not match the ping enum is not ours."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api.send_command = _reply_after_send(api, "ss2AABC1231FFEBA00B7")  # type: ignore[method-assign]
+    with patch(DISPATCH):
+        result = await api.ping_device("10", timeout=0.05)
+    assert result is None
+
+
+@pytest.mark.asyncio
+async def test_ping_times_out_without_reply(hass: HomeAssistant) -> None:
+    """No motor answers on an enum nobody learned."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api.send_command = _reply_after_send(api, None)  # type: ignore[method-assign]
+    assert await api.ping_device("20", timeout=0.05) is None
+    assert api._ping_future is None
+
+
+@pytest.mark.asyncio
+async def test_remove_known_device_clears_premium_marker(
+    hass: HomeAssistant,
+) -> None:
+    """A removed premium motor falls back to the generic path."""
+    api = _premium_api(hass)
+    api.remove_known_device(MOTOR_ID)
+    api.register_entity(MOTOR_ID, "10")
+    with patch(DISPATCH) as mock_send:
+        api._handle_message("ss0AABC1231F820100B5")
+    assert _device_events(mock_send, MOTOR_ID) == ["1F"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("motor_type", "registered"),
+    [(MOTOR_TYPE_PREMIUM_TUBE, True), (None, False)],
+)
+async def test_cover_registers_premium_marker_only_for_premium(
+    hass: HomeAssistant, motor_type: str | None, registered: bool
+) -> None:
+    """Only covers of premium motors register the premium marker."""
+    api = MagicMock(spec=SchellenbergUsbApi)
+    api.hass = hass
+    data: dict[str, Any] = {CONF_BIDIRECTIONAL: True}
+    if motor_type is not None:
+        data[CONF_MOTOR_TYPE] = motor_type
+    cover = SchellenbergCover(
+        api=api,
+        device_id=MOTOR_ID,
+        device_enum="10",
+        device_name="Test Cover",
+        device_data=data,
+    )
+    cover.hass = hass
+    with (
+        patch.object(cover, "async_get_last_state", return_value=None),
+        patch("custom_components.schellenberg_usb.cover.async_dispatcher_connect"),
+        patch.object(cover, "async_write_ha_state"),
+    ):
+        await cover.async_added_to_hass()
+    assert api.register_premium_device.called is registered

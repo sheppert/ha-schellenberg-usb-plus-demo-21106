@@ -148,6 +148,23 @@ _DATA_CACHE = "cache"
 
 # Manual-add device mode flag (stored in subentry.data)
 CONF_BIDIRECTIONAL = "bidirectional"  # bool; False = timed/non-bidirectional
+
+# Premium tube motors (Funk-Rollladenmotor PREMIUM, tested: 21106).
+# Subentries of these motors carry CONF_MOTOR_TYPE = MOTOR_TYPE_PREMIUM_TUBE;
+# all premium-specific frame handling is gated on that marker so other motor
+# types are never affected. Frame layout (after the "ss" prefix):
+#   enum(2) id(6) "1F" kind(2) value(2) "00" rssi(2)
+#   kind "82": status, value 00 = stopped, 01 = moving up, 02 = moving down
+#   kind "FE": reply to a ping (value = signal strength seen by the motor)
+CONF_MOTOR_TYPE = "motor_type"
+MOTOR_TYPE_PREMIUM_TUBE = "premium_tube"
+PREMIUM_TUBE_MODELS = ("21106",)  # models verified on real hardware
+CMD_PREMIUM = "1F"  # command family used by premium motors
+PREMIUM_KIND_STATUS = "82"
+PREMIUM_KIND_PING_REPLY = "FE"
+# Ping frame ss{enum}91F0200: answered only by motors that learned the enum.
+PREMIUM_PING_PAYLOAD = "0200"
+PREMIUM_PING_TIMEOUT = 5.0  # seconds; real replies arrive within ~1 s
 CONF_INITIAL_POSITION = "initial_position"  # int 0-100; timed motors only
 
 # Phase 8: Async robustness
