@@ -210,16 +210,20 @@
           "description": "One moment, the setup is being prepared…"
         },
         "premium_instructions": {
-          "title": "Put the blind into learn mode",
-          "description": "For this step you need the handheld remote you already use for this blind.\n\n1. Select the blind's channel on the remote.\n2. Press the **learn pin in the battery compartment**, then the **Stop button**. This starts the learn process for this channel. The blind usually confirms with a short back-and-forth movement.\n3. Tick the box below and click **Next**. Home Assistant then connects to the blind.\n\nPlease put only one blind into learn mode at a time.",
+          "title": "Get the handheld remote ready",
+          "description": "For this step you need the handheld remote you already use for this blind. Please do not press anything on it yet.\n\nTick the box and click **Next**. Home Assistant then tells you what to press and listens for the remote's learn signal.",
           "data": {
-            "remote_ready": "The blind is in learn mode via the handheld remote"
+            "remote_ready": "I have the handheld remote for this blind at hand"
           },
           "submit": "Next"
         },
+        "premium_wait_remote": {
+          "title": "Put the blind into learn mode",
+          "description": "Home Assistant is now listening for your handheld remote.\n\n1. Select the blind's channel on the remote.\n2. Press the **learn pin in the battery compartment**, then the **Stop button**. The blind usually confirms with a short back-and-forth movement.\n\nAs soon as Home Assistant receives the learn signal, it connects to the blind on its own. Please put only one blind into learn mode at a time."
+        },
         "premium_connect": {
           "title": "Connecting",
-          "description": "Home Assistant is connecting to the blind. This only takes a few seconds…"
+          "description": "The learn signal of your remote has arrived ✓\n\nHome Assistant is now connecting to the blind. This can take up to a minute…"
         },
         "premium_confirm": {
           "title": "Checking the connection",
@@ -227,7 +231,7 @@
         },
         "premium_failed": {
           "title": "That did not work",
-          "description": "You can try again right away. Put the blind into learn mode again first.",
+          "description": "You can try again right away. Home Assistant guides you through the learn mode again.",
           "submit": "Try again"
         },
         "premium_adopt": {
@@ -271,7 +275,8 @@
         "premium_no_answer": "The blind did not answer. Check that the right channel was selected and that the blind is in learn mode (learn pin, then Stop).",
         "premium_not_confirmed": "The blind answered at first, but the connection could not be confirmed permanently.",
         "premium_adopt_no_answer": "No blind answered on this address. Check the transmit address or pair the blind again.",
-        "premium_stick_offline": "The USB stick is not connected right now, so nothing was sent to the blind. Check the stick's connection status, wait until it is connected again, then try again."
+        "premium_stick_offline": "The USB stick is not connected right now, so nothing was sent to the blind. Check the stick's connection status, wait until it is connected again, then try again.",
+        "premium_no_learn_signal": "Home Assistant did not receive a learn signal from the handheld remote. Check that you pressed the learn pin in the battery compartment and then the Stop button, and that the remote is within radio range of the USB stick."
       },
       "abort": {
         "pairing_timeout": "No device responded within 2 minutes. Please try again.",
@@ -288,9 +293,10 @@
       },
       "progress": {
         "premium_prepare": "One moment, the setup is being prepared…",
-        "premium_connect": "Home Assistant is connecting to the blind…",
+        "premium_connect": "Home Assistant is connecting to the blind. This can take up to a minute…",
         "premium_confirm": "Checking that the connection is stored permanently. This takes up to a minute and a half…",
-        "premium_check": "Checking whether {device_name} answers…"
+        "premium_check": "Checking whether {device_name} answers…",
+        "premium_wait_remote": "Waiting for the learn signal: select the channel, press the learn pin in the battery compartment, then the Stop button…"
       }
     }
   },

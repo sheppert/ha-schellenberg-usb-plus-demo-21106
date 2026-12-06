@@ -210,16 +210,20 @@
           "description": "Einen Moment, die Einrichtung wird vorbereitet …"
         },
         "premium_instructions": {
-          "title": "Rollladen in den Lernmodus versetzen",
-          "description": "Für diesen Schritt brauchen Sie den Handsender, mit dem Sie den Rollladen schon heute bedienen.\n\n1. Wählen Sie am Handsender den Kanal dieses Rollladens.\n2. Drücken Sie den **Anlernpin im Batteriefach** und danach die **Stop-Taste**. Damit startet der Anlernvorgang für diesen Kanal. Der Rollladen bestätigt meist mit einem kurzen Hin und Her.\n3. Setzen Sie unten den Haken und klicken Sie auf **Weiter**. Home Assistant verbindet sich dann mit dem Rollladen.\n\nBitte versetzen Sie immer nur einen Rollladen gleichzeitig in den Lernmodus.",
+          "title": "Handsender bereitlegen",
+          "description": "Für diesen Schritt brauchen Sie den Handsender, mit dem Sie den Rollladen schon heute bedienen. Drücken Sie bitte noch nichts.\n\nSetzen Sie den Haken und klicken Sie auf **Weiter**. Home Assistant sagt Ihnen dann, was Sie drücken müssen, und hört auf das Lernsignal des Handsenders.",
           "data": {
-            "remote_ready": "Der Rollladen ist über den Handsender im Lernmodus"
+            "remote_ready": "Ich habe den Handsender für diesen Rollladen zur Hand"
           },
           "submit": "Weiter"
         },
+        "premium_wait_remote": {
+          "title": "Rollladen in den Lernmodus versetzen",
+          "description": "Home Assistant hört jetzt auf Ihren Handsender.\n\n1. Wählen Sie am Handsender den Kanal dieses Rollladens.\n2. Drücken Sie den **Anlernpin im Batteriefach** und danach die **Stop-Taste**. Der Rollladen bestätigt meist mit einem kurzen Hin und Her.\n\nSobald Home Assistant das Lernsignal empfängt, verbindet es sich selbst mit dem Rollladen. Bitte versetzen Sie immer nur einen Rollladen gleichzeitig in den Lernmodus."
+        },
         "premium_connect": {
           "title": "Verbindung wird hergestellt",
-          "description": "Home Assistant verbindet sich mit dem Rollladen. Das dauert nur wenige Sekunden …"
+          "description": "Das Lernsignal Ihres Handsenders ist angekommen ✓\n\nHome Assistant verbindet sich jetzt mit dem Rollladen. Das kann bis zu einer Minute dauern …"
         },
         "premium_confirm": {
           "title": "Verbindung wird geprüft",
@@ -227,7 +231,7 @@
         },
         "premium_failed": {
           "title": "Das hat nicht geklappt",
-          "description": "Sie können es direkt noch einmal versuchen. Versetzen Sie den Rollladen dazu erneut in den Lernmodus.",
+          "description": "Sie können es direkt noch einmal versuchen. Home Assistant führt Sie wieder durch den Lernmodus.",
           "submit": "Erneut versuchen"
         },
         "premium_adopt": {
@@ -271,7 +275,8 @@
         "premium_no_answer": "Der Rollladen hat nicht geantwortet. Prüfen Sie, ob der richtige Kanal gewählt war und der Rollladen im Lernmodus ist (Anlernpin, dann Stop).",
         "premium_not_confirmed": "Der Rollladen hat zuerst geantwortet, die Verbindung konnte aber nicht dauerhaft bestätigt werden.",
         "premium_adopt_no_answer": "Auf dieser Adresse hat kein Rollladen geantwortet. Prüfen Sie die Sendeadresse oder lernen Sie den Rollladen neu an.",
-        "premium_stick_offline": "Der USB-Stick ist gerade nicht verbunden, deshalb wurde nichts an den Rollladen gesendet. Prüfen Sie den Verbindungsstatus des Sticks, warten Sie, bis er wieder verbunden ist, und versuchen Sie es dann erneut."
+        "premium_stick_offline": "Der USB-Stick ist gerade nicht verbunden, deshalb wurde nichts an den Rollladen gesendet. Prüfen Sie den Verbindungsstatus des Sticks, warten Sie, bis er wieder verbunden ist, und versuchen Sie es dann erneut.",
+        "premium_no_learn_signal": "Home Assistant hat kein Lernsignal vom Handsender empfangen. Prüfen Sie, ob Sie den Anlernpin im Batteriefach und danach die Stop-Taste gedrückt haben und ob der Handsender in Funkreichweite des USB-Sticks ist."
       },
       "abort": {
         "pairing_timeout": "Kein Gerät hat innerhalb von 2 Minuten geantwortet. Bitte versuchen Sie es erneut.",
@@ -288,9 +293,10 @@
       },
       "progress": {
         "premium_prepare": "Einen Moment, die Einrichtung wird vorbereitet …",
-        "premium_connect": "Home Assistant verbindet sich mit dem Rollladen …",
+        "premium_connect": "Home Assistant verbindet sich mit dem Rollladen. Das kann bis zu einer Minute dauern …",
         "premium_confirm": "Es wird geprüft, ob die Verbindung dauerhaft gespeichert ist. Das dauert bis zu eineinhalb Minuten …",
-        "premium_check": "Es wird geprüft, ob {device_name} antwortet …"
+        "premium_check": "Es wird geprüft, ob {device_name} antwortet …",
+        "premium_wait_remote": "Warte auf das Lernsignal: Kanal wählen, Anlernpin im Batteriefach drücken, dann Stop-Taste …"
       }
     }
   },

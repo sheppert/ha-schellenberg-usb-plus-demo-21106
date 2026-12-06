@@ -210,16 +210,20 @@
           "description": "Un momento, se está preparando la configuración…"
         },
         "premium_instructions": {
-          "title": "Poner la persiana en modo de aprendizaje",
-          "description": "Para este paso necesita el mando a distancia con el que ya maneja esta persiana.\n\n1. Seleccione el canal de la persiana en el mando.\n2. Pulse el **pin de aprendizaje del compartimento de las pilas** y después el **botón Stop**. Así se inicia el aprendizaje para este canal. Normalmente la persiana lo confirma con un breve movimiento de ida y vuelta.\n3. Marque la casilla de abajo y haga clic en **Siguiente**. Home Assistant se conectará entonces con la persiana.\n\nPonga solo una persiana a la vez en modo de aprendizaje.",
+          "title": "Tenga a mano el mando",
+          "description": "Para este paso necesita el mando a distancia con el que ya maneja esta persiana. Por favor, no pulse nada todavía.\n\nMarque la casilla y haga clic en **Siguiente**. Home Assistant le indicará qué pulsar y escuchará la señal de aprendizaje del mando.",
           "data": {
-            "remote_ready": "La persiana está en modo de aprendizaje mediante el mando"
+            "remote_ready": "Tengo a mano el mando de esta persiana"
           },
           "submit": "Siguiente"
         },
+        "premium_wait_remote": {
+          "title": "Poner la persiana en modo de aprendizaje",
+          "description": "Home Assistant está escuchando su mando.\n\n1. Seleccione en el mando el canal de esta persiana.\n2. Pulse el **pin de aprendizaje del compartimento de las pilas** y después el **botón Stop**. La persiana suele confirmarlo con un breve movimiento de ida y vuelta.\n\nEn cuanto Home Assistant reciba la señal de aprendizaje, se conectará por sí mismo a la persiana. Ponga solo una persiana a la vez en modo de aprendizaje."
+        },
         "premium_connect": {
           "title": "Conectando",
-          "description": "Home Assistant se está conectando con la persiana. Solo tarda unos segundos…"
+          "description": "La señal de aprendizaje de su mando ha llegado ✓\n\nHome Assistant se está conectando a la persiana. Puede tardar hasta un minuto…"
         },
         "premium_confirm": {
           "title": "Comprobando la conexión",
@@ -227,7 +231,7 @@
         },
         "premium_failed": {
           "title": "No ha funcionado",
-          "description": "Puede volver a intentarlo ahora mismo. Ponga antes la persiana de nuevo en modo de aprendizaje.",
+          "description": "Puede volver a intentarlo ahora mismo. Home Assistant le guiará de nuevo por el modo de aprendizaje.",
           "submit": "Reintentar"
         },
         "premium_adopt": {
@@ -271,7 +275,8 @@
         "premium_no_answer": "La persiana no ha respondido. Compruebe que se eligió el canal correcto y que la persiana está en modo de aprendizaje (pin de aprendizaje y después Stop).",
         "premium_not_confirmed": "La persiana respondió al principio, pero no se pudo confirmar la conexión de forma permanente.",
         "premium_adopt_no_answer": "Ninguna persiana ha respondido en esta dirección. Compruebe la dirección de envío o vuelva a emparejar la persiana.",
-        "premium_stick_offline": "El stick USB no está conectado en este momento, por lo que no se ha enviado nada a la persiana. Compruebe el estado de conexión del stick, espere a que vuelva a estar conectado e inténtelo de nuevo."
+        "premium_stick_offline": "El stick USB no está conectado en este momento, por lo que no se ha enviado nada a la persiana. Compruebe el estado de conexión del stick, espere a que vuelva a estar conectado e inténtelo de nuevo.",
+        "premium_no_learn_signal": "Home Assistant no ha recibido ninguna señal de aprendizaje del mando. Compruebe que pulsó el pin de aprendizaje del compartimento de las pilas y después el botón Stop, y que el mando está al alcance de radio del stick USB."
       },
       "abort": {
         "pairing_timeout": "Ningún dispositivo respondió en 2 minutos. Por favor, inténtelo de nuevo.",
@@ -288,9 +293,10 @@
       },
       "progress": {
         "premium_prepare": "Un momento, se está preparando la configuración…",
-        "premium_connect": "Home Assistant se está conectando con la persiana…",
+        "premium_connect": "Home Assistant se está conectando a la persiana. Puede tardar hasta un minuto…",
         "premium_confirm": "Comprobando que la conexión quede guardada de forma permanente. Tarda hasta minuto y medio…",
-        "premium_check": "Comprobando si {device_name} responde…"
+        "premium_check": "Comprobando si {device_name} responde…",
+        "premium_wait_remote": "Esperando la señal de aprendizaje: seleccione el canal, pulse el pin de aprendizaje del compartimento de las pilas y después el botón Stop…"
       }
     }
   },

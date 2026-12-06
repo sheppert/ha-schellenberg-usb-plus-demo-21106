@@ -61,7 +61,11 @@ from .const import (
     PREMIUM_LEARN_QUIET,
     PREMIUM_PING_PAYLOAD,
     PREMIUM_PING_TIMEOUT,
-    PREMIUM_TEACH_PING_ATTEMPTS,
+    PREMIUM_LEARN_SIGNAL_SETTLE,
+    PREMIUM_REMOTE_WAIT,
+    PREMIUM_TEACH_MAX_WAIT,
+    PREMIUM_TX_ACK_TIMEOUT,
+    PREMIUM_TX_ATTEMPTS,
     RECONNECT_BACKOFF_BASE,
     RECONNECT_BACKOFF_CAP,
     REMOTE_DEDUP_WINDOW,
@@ -109,6 +113,10 @@ class SchellenbergUsbApi:
         self._ping_lock = asyncio.Lock()
         # Loop time of the last "1F" frame per device id (learn-mode detection).
         self._premium_last_frame: dict[str, float] = {}
+        # Pending wait for a handheld remote's learn signal ("40") -> sender id.
+        self._learn_signal_future: asyncio.Future[str] | None = None
+        # Pending wait for the end of one transmission: "t0" (sent) or "tE".
+        self._tx_ack_future: asyncio.Future[str] | None = None
         self._is_connecting = False
         self._pairing_future: asyncio.Future[str] | None = None
         self._stop_pairing_task: asyncio.Task[None] | None = (
@@ -430,6 +438,8 @@ class SchellenbergUsbApi:
         # Handle acknowledgments
         if message in ("t1", "t0"):
             _LOGGER.debug("Transmit ACK: %s", message)
+            if message == "t0":
+                self._resolve_tx_ack("t0")
             # Protocol is half-duplex; a duplicate tE is not expected. Clearing
             # the in-flight slot on ack is a cheap guard against enqueuing an
             # already-acked command if a spurious/late tE ever arrives
@@ -438,6 +448,7 @@ class SchellenbergUsbApi:
             return
 
         if message == "tE":
+            self._resolve_tx_ack("tE")
             cmd = self._in_flight_command
             self._in_flight_command = None
             if cmd is not None:
@@ -533,6 +544,19 @@ class SchellenbergUsbApi:
                     incrementor,
                     command,
                 )
+
+                # Teach-in: a pending premium pairing waits for the learn
+                # signal ("40") of a handheld remote. Observe only; the frame
+                # continues through the normal gates unchanged.
+                if (
+                    command == CMD_ALLOW_PAIRING
+                    and self._learn_signal_future is not None
+                    and not self._learn_signal_future.done()
+                ):
+                    _LOGGER.debug(
+                        "Learn signal from remote %s (enum=%s)", device_id, device_enum
+                    )
+                    self._safe_resolve_future(self._learn_signal_future, device_id)
 
                 # [GATE 0] — premium tube motors ("1F" frames). Ping replies are
                 # consumed here (the replying motor may not be registered yet,
@@ -1172,14 +1196,86 @@ class SchellenbergUsbApi:
             return candidate
         return None
 
-    async def premium_teach(self, device_enum: str) -> str | None:
-        """Teach the stick to a premium motor that is in learn mode.
+    def _resolve_tx_ack(self, result: str) -> None:
+        """Hand the end of a transmission (t0/tE) to a pending waiter."""
+        if self._tx_ack_future is not None:
+            self._safe_resolve_future(self._tx_ack_future, result)
 
-        Sends allow-pairing (40) on the enum, then pings until the motor
-        answers. Returns the motor's device id, or None if nobody answered.
+    async def _send_and_wait_tx(self, command: str) -> str | None:
+        """Send one frame and wait until the stick reports t0 or tE.
+
+        Returns "t0" (transmitted), "tE" (stick busy, frame dropped) or None
+        when no answer came in time. Bypasses the retry queue: callers decide
+        themselves whether a busy stick is worth another try.
         """
-        await self.allow_pairing_on_device(device_enum, track_retry=False)
-        for _ in range(PREMIUM_TEACH_PING_ATTEMPTS):
+        future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+        self._tx_ack_future = future
+        try:
+            await self.send_command(command, track_retry=False)
+            return await asyncio.wait_for(future, timeout=PREMIUM_TX_ACK_TIMEOUT)
+        except TimeoutError:
+            return None
+        finally:
+            self._tx_ack_future = None
+
+    async def premium_wait_learn_signal(
+        self, timeout: float = PREMIUM_REMOTE_WAIT
+    ) -> str | None:
+        """Wait for a handheld remote's learn signal ("40").
+
+        Returns the remote's id, or None when no learn signal arrived in time.
+
+        Raises:
+            ConnectionError: if the stick is not connected (it would never
+                hear the remote).
+        """
+        if not self.is_connected:
+            raise ConnectionError("Serial port not connected, cannot listen")
+        future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+        self._learn_signal_future = future
+        try:
+            return await asyncio.wait_for(future, timeout=timeout)
+        except TimeoutError:
+            _LOGGER.warning("No learn signal from a handheld remote received")
+            return None
+        finally:
+            self._learn_signal_future = None
+
+    async def premium_teach(
+        self,
+        device_enum: str,
+        settle: float = PREMIUM_LEARN_SIGNAL_SETTLE,
+        max_wait: float = PREMIUM_TEACH_MAX_WAIT,
+    ) -> str | None:
+        """Teach the stick to a premium motor right after the remote's learn signal.
+
+        Call this as soon as premium_wait_learn_signal() returned: the motor
+        only accepts a new sender for roughly 10 seconds. Waits `settle`
+        seconds for the remote's burst to end, sends allow-pairing (40) on the
+        enum (again if the stick reports busy), then pings until the motor
+        answers or `max_wait` seconds have passed. Returns the motor's device
+        id, or None if nobody answered.
+        """
+        await asyncio.sleep(settle)
+        for attempt in range(1, PREMIUM_TX_ATTEMPTS + 1):
+            _LOGGER.debug(
+                "Allowing pairing on enum %s (attempt %d)", device_enum, attempt
+            )
+            result = await self._send_and_wait_tx(
+                f"{CMD_TRANSMIT}{device_enum}9{CMD_ALLOW_PAIRING}0000"
+            )
+            if result == "t0":
+                break
+            await asyncio.sleep(0.5)
+        else:
+            _LOGGER.warning(
+                "Stick could not send allow-pairing on enum %s", device_enum
+            )
+            return None
+
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        while loop.time() - start < max_wait:
             motor_id = await self.ping_device(device_enum)
             if motor_id is not None:
                 _LOGGER.info(

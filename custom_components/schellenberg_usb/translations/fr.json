@@ -210,16 +210,20 @@
           "description": "Un instant, la configuration est en cours de préparation…"
         },
         "premium_instructions": {
-          "title": "Mettre le volet en mode apprentissage",
-          "description": "Pour cette étape, vous avez besoin de la télécommande avec laquelle vous commandez déjà ce volet.\n\n1. Sélectionnez le canal du volet sur la télécommande.\n2. Appuyez sur la **broche d'apprentissage dans le compartiment à piles**, puis sur le **bouton Stop**. Cela lance l'apprentissage pour ce canal. Le volet le confirme généralement par un bref mouvement de va-et-vient.\n3. Cochez la case ci-dessous et cliquez sur **Suivant**. Home Assistant se connecte alors au volet.\n\nNe mettez qu'un seul volet à la fois en mode apprentissage.",
+          "title": "Préparer la télécommande",
+          "description": "Pour cette étape, vous avez besoin de la télécommande avec laquelle vous commandez déjà ce volet. N'appuyez encore sur rien.\n\nCochez la case et cliquez sur **Suivant**. Home Assistant vous indique ensuite sur quoi appuyer et écoute le signal d'apprentissage de la télécommande.",
           "data": {
-            "remote_ready": "Le volet est en mode apprentissage via la télécommande"
+            "remote_ready": "J'ai la télécommande de ce volet à portée de main"
           },
           "submit": "Suivant"
         },
+        "premium_wait_remote": {
+          "title": "Mettre le volet en mode apprentissage",
+          "description": "Home Assistant écoute maintenant votre télécommande.\n\n1. Sélectionnez le canal de ce volet sur la télécommande.\n2. Appuyez sur la **broche d'apprentissage dans le compartiment à piles**, puis sur la **touche Stop**. Le volet confirme généralement par un bref aller-retour.\n\nDès que Home Assistant reçoit le signal d'apprentissage, il se connecte lui-même au volet. Ne mettez qu'un seul volet à la fois en mode apprentissage."
+        },
         "premium_connect": {
           "title": "Connexion en cours",
-          "description": "Home Assistant se connecte au volet. Cela ne prend que quelques secondes…"
+          "description": "Le signal d'apprentissage de votre télécommande est arrivé ✓\n\nHome Assistant se connecte maintenant au volet. Cela peut prendre jusqu'à une minute…"
         },
         "premium_confirm": {
           "title": "Vérification de la connexion",
@@ -227,7 +231,7 @@
         },
         "premium_failed": {
           "title": "Cela n'a pas fonctionné",
-          "description": "Vous pouvez réessayer tout de suite. Remettez d'abord le volet en mode apprentissage.",
+          "description": "Vous pouvez réessayer tout de suite. Home Assistant vous guide à nouveau à travers le mode apprentissage.",
           "submit": "Réessayer"
         },
         "premium_adopt": {
@@ -271,7 +275,8 @@
         "premium_no_answer": "Le volet n'a pas répondu. Vérifiez que le bon canal a été sélectionné et que le volet est en mode apprentissage (broche d'apprentissage, puis Stop).",
         "premium_not_confirmed": "Le volet a d'abord répondu, mais la connexion n'a pas pu être confirmée durablement.",
         "premium_adopt_no_answer": "Aucun volet n'a répondu sur cette adresse. Vérifiez l'adresse d'émission ou appairez à nouveau le volet.",
-        "premium_stick_offline": "La clé USB n'est pas connectée pour le moment, rien n'a donc été envoyé au volet. Vérifiez l'état de connexion de la clé, attendez qu'elle soit reconnectée, puis réessayez."
+        "premium_stick_offline": "La clé USB n'est pas connectée pour le moment, rien n'a donc été envoyé au volet. Vérifiez l'état de connexion de la clé, attendez qu'elle soit reconnectée, puis réessayez.",
+        "premium_no_learn_signal": "Home Assistant n'a reçu aucun signal d'apprentissage de la télécommande. Vérifiez que vous avez appuyé sur la broche d'apprentissage dans le compartiment à piles puis sur la touche Stop, et que la télécommande est à portée radio de la clé USB."
       },
       "abort": {
         "pairing_timeout": "Aucun appareil n'a répondu dans les 2 minutes. Veuillez réessayer.",
@@ -288,9 +293,10 @@
       },
       "progress": {
         "premium_prepare": "Un instant, la configuration est en cours de préparation…",
-        "premium_connect": "Home Assistant se connecte au volet…",
+        "premium_connect": "Home Assistant se connecte au volet. Cela peut prendre jusqu'à une minute…",
         "premium_confirm": "Vérification que la connexion est enregistrée durablement. Cela prend jusqu'à une minute et demie…",
-        "premium_check": "Vérification que {device_name} répond…"
+        "premium_check": "Vérification que {device_name} répond…",
+        "premium_wait_remote": "En attente du signal d'apprentissage : sélectionnez le canal, appuyez sur la broche d'apprentissage dans le compartiment à piles, puis sur la touche Stop…"
       }
     }
   },

@@ -186,7 +186,7 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             if user_input.get(CONF_REMOTE_READY):
-                return await self.async_step_premium_connect()
+                return await self.async_step_premium_wait_remote()
             errors["base"] = "premium_remote_required"
         return self.async_show_form(
             step_id="premium_instructions",
@@ -199,6 +199,33 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
             ),
             errors=errors,
         )
+
+    async def async_step_premium_wait_remote(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Show the learn-mode steps and wait for the remote's learn signal."""
+        if self._premium_task is None:
+            api = self._premium_api()
+            if api is None:
+                return self.async_abort(reason="pairing_failed")
+            self._premium_task = self.hass.async_create_task(
+                api.premium_wait_learn_signal(), "premium_wait_remote"
+            )
+        if not self._premium_task.done():
+            return self.async_show_progress(
+                step_id="premium_wait_remote",
+                progress_action="premium_wait_remote",
+                progress_task=self._premium_task,
+            )
+        remote_id = self._premium_task_result()
+        if remote_id is None:
+            self._premium_error = (
+                "premium_stick_offline"
+                if self._premium_offline
+                else "premium_no_learn_signal"
+            )
+            return self.async_show_progress_done(next_step_id="premium_failed")
+        return self.async_show_progress_done(next_step_id="premium_connect")
 
     async def async_step_premium_connect(
         self, user_input: dict[str, Any] | None = None

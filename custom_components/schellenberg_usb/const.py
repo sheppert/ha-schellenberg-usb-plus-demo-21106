@@ -165,7 +165,14 @@ PREMIUM_KIND_PING_REPLY = "FE"
 # Ping frame ss{enum}91F0200: answered only by motors that learned the enum.
 PREMIUM_PING_PAYLOAD = "0200"
 PREMIUM_PING_TIMEOUT = 5.0  # seconds; real replies arrive within ~1 s
-PREMIUM_TEACH_PING_ATTEMPTS = 3  # pings after "40" until the motor answers
+# Teach-in follows the remote: the handheld's learn pin + Stop sends "40" on
+# its channel, the motor then accepts a new sender for roughly 10 seconds.
+# Home Assistant waits for that frame and sends its own "40" right after.
+PREMIUM_REMOTE_WAIT = 120.0  # seconds to wait for the remote's learn signal
+PREMIUM_LEARN_SIGNAL_SETTLE = 3.0  # pause after the remote's burst before "40"
+PREMIUM_TX_ACK_TIMEOUT = 3.0  # seconds to wait for t0/tE of one transmission
+PREMIUM_TX_ATTEMPTS = 3  # tries for "40" when the stick reports busy (tE)
+PREMIUM_TEACH_MAX_WAIT = 60.0  # seconds of pinging after "40" until an answer
 # Learn mode: the motor repeats its status every 4-8 s for ~30 s after "40".
 # Confirmation waits for this much silence (capped) before the final ping.
 PREMIUM_LEARN_QUIET = 12.0  # seconds without a frame from the motor

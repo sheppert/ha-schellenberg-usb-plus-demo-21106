@@ -62,27 +62,87 @@ async def test_find_free_enum_skips_used_remote_and_known_enums(
     assert pinged == ["12", "14"]  # 10 used, 11 remote enum, 13 excluded
 
 
+def _acking_api(hass: HomeAssistant, acks: list[str]) -> SchellenbergUsbApi:
+    """Return a connected API whose stick answers each send with the next ack."""
+    api = _connected_api(hass)
+    sent: list[str] = []
+    replies = iter(acks)
+
+    async def fake_send(command: str, **_kwargs: Any) -> None:
+        sent.append(command)
+        hass.loop.call_soon(api._handle_message, next(replies))
+
+    api.send_command = fake_send  # type: ignore[method-assign]
+    api.sent = sent  # type: ignore[attr-defined]
+    return api
+
+
 @pytest.mark.asyncio
 async def test_premium_teach_sends_allow_then_pings(hass: HomeAssistant) -> None:
-    """Teach sends 40 once and pings until the motor answers."""
-    api = _connected_api(hass)
-    api.allow_pairing_on_device = AsyncMock()  # type: ignore[method-assign]
+    """Teach sends 40, waits for its t0, then pings until the motor answers."""
+    api = _acking_api(hass, ["t0"])
     api.ping_device = AsyncMock(side_effect=[None, MOTOR_ID])  # type: ignore[method-assign]
 
-    assert await api.premium_teach("12") == MOTOR_ID
-    api.allow_pairing_on_device.assert_awaited_once_with("12", track_retry=False)  # type: ignore[attr-defined]
+    assert await api.premium_teach("12", settle=0) == MOTOR_ID
+    assert api.sent == ["ss129400000"]  # type: ignore[attr-defined]
     assert api.ping_device.await_count == 2  # type: ignore[attr-defined]
 
 
 @pytest.mark.asyncio
-async def test_premium_teach_gives_up_without_answer(hass: HomeAssistant) -> None:
-    """Teach returns None after all ping attempts stay unanswered."""
-    api = _connected_api(hass)
-    api.allow_pairing_on_device = AsyncMock()  # type: ignore[method-assign]
-    api.ping_device = AsyncMock(return_value=None)  # type: ignore[method-assign]
+async def test_premium_teach_resends_40_when_stick_is_busy(
+    hass: HomeAssistant,
+) -> None:
+    """Live bug: a 40 dropped with tE must be sent again, not skipped."""
+    api = _acking_api(hass, ["tE", "t0"])
+    api.ping_device = AsyncMock(return_value=MOTOR_ID)  # type: ignore[method-assign]
 
-    assert await api.premium_teach("12") is None
-    assert api.ping_device.await_count == 3  # type: ignore[attr-defined]
+    assert await api.premium_teach("12", settle=0) == MOTOR_ID
+    assert api.sent == ["ss129400000", "ss129400000"]  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_premium_teach_gives_up_without_answer(hass: HomeAssistant) -> None:
+    """Teach keeps pinging until max_wait, then returns None."""
+    api = _acking_api(hass, ["t0"])
+
+    async def silent_ping(*_args: Any, **_kwargs: Any) -> None:
+        await asyncio.sleep(0.02)
+
+    api.ping_device = AsyncMock(side_effect=silent_ping)  # type: ignore[method-assign]
+
+    assert await api.premium_teach("12", settle=0, max_wait=0.1) is None
+    assert api.ping_device.await_count >= 2  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_wait_learn_signal_returns_the_remote(hass: HomeAssistant) -> None:
+    """A remote's 40 frame ends the wait; the frame itself is not swallowed."""
+    api = _connected_api(hass)
+    waiter = asyncio.create_task(api.premium_wait_learn_signal(timeout=1.0))
+    await asyncio.sleep(0)
+    with patch("custom_components.schellenberg_usb.api.async_dispatcher_send"):
+        api._handle_message("ss21DEF4564002200CBB")
+    assert await waiter == "DEF456"
+    assert api._learn_signal_future is None
+
+
+@pytest.mark.asyncio
+async def test_wait_learn_signal_ignores_other_commands(hass: HomeAssistant) -> None:
+    """Up/stop/down presses do not count as a learn signal."""
+    api = _connected_api(hass)
+    with patch("custom_components.schellenberg_usb.api.async_dispatcher_send"):
+        waiter = asyncio.create_task(api.premium_wait_learn_signal(timeout=0.1))
+        await asyncio.sleep(0)
+        api._handle_message("ss21DEF4560102200CBB")
+        assert await waiter is None
+
+
+@pytest.mark.asyncio
+async def test_wait_learn_signal_needs_a_connected_stick(hass: HomeAssistant) -> None:
+    """Offline, the stick cannot hear the remote: report it, do not wait."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    with pytest.raises(ConnectionError):
+        await api.premium_wait_learn_signal(timeout=0.1)
 
 
 @pytest.mark.asyncio
@@ -163,6 +223,7 @@ def api() -> MagicMock:
     """Return a mock API with the premium pairing operations."""
     mock = MagicMock()
     mock.find_free_premium_enum = AsyncMock(return_value="12")
+    mock.premium_wait_learn_signal = AsyncMock(return_value="REMOTE")
     mock.premium_teach = AsyncMock(return_value=MOTOR_ID)
     mock.premium_confirm = AsyncMock(return_value=True)
     mock.ping_device = AsyncMock(return_value=MOTOR_ID)
@@ -239,7 +300,12 @@ async def test_teach_happy_path_creates_premium_blind(
     assert form["step_id"] == "premium_instructions"
 
     started = await flow.async_step_premium_instructions({"remote_ready": True})
-    done = await _finish(flow.async_step_premium_connect, started)
+    done = await _finish(flow.async_step_premium_wait_remote, started)
+    assert done["step_id"] == "premium_connect"
+    api.premium_wait_learn_signal.assert_awaited_once_with()
+    api.premium_teach.assert_not_awaited()  # nothing is sent before the remote
+
+    done = await _run_progress(flow.async_step_premium_connect)
     assert done["step_id"] == "premium_confirm"
     api.premium_teach.assert_awaited_once_with("12")
 
@@ -270,6 +336,23 @@ async def test_instructions_require_the_remote(
     result = await flow.async_step_premium_instructions({"remote_ready": False})
     assert result["errors"] == {"base": "premium_remote_required"}
     api.premium_teach.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_missing_learn_signal_offers_a_retry(
+    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
+) -> None:
+    """Without the remote's learn signal nothing is sent and a retry is offered."""
+    api.premium_wait_learn_signal.return_value = None
+    flow = _flow(hass, hub_entry, api)
+    flow._premium_enum = "12"
+    done = await _run_progress(flow.async_step_premium_wait_remote)
+    assert done["step_id"] == "premium_failed"
+    failed = await flow.async_step_premium_failed(None)
+    assert failed["errors"] == {"base": "premium_no_learn_signal"}
+    api.premium_teach.assert_not_awaited()
+    retry = await flow.async_step_premium_failed({})
+    assert retry["step_id"] == "premium_instructions"
 
 
 @pytest.mark.asyncio
