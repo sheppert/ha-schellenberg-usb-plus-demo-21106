@@ -46,7 +46,8 @@
           "menu_options": {
             "pair": "Automatisch koppeln",
             "manual_add": "Manuell hinzufügen (bereits gekoppelt)",
-            "delegate": "Motor koppeln, der bereits mit einer Fernbedienung gekoppelt ist"
+            "delegate": "Motor koppeln, der bereits mit einer Fernbedienung gekoppelt ist",
+            "premium": "Premium-Funk-Rollladenmotor (über Handsender anlernen)"
           }
         },
         "manual_add": {
@@ -188,6 +189,59 @@
             "remove_confirm_apply": "Entfernen",
             "reconfigure_menu": "Abbrechen"
           }
+        },
+        "premium": {
+          "title": "Premium-Funk-Rollladenmotor",
+          "description": "Wählen Sie Ihr Motormodell. Angeboten werden nur Modelle, die mit diesem Verfahren getestet sind. Andere Motoren richten Sie bitte über die übrigen Wege im vorherigen Menü ein.",
+          "data": {
+            "motor_model": "Motormodell"
+          }
+        },
+        "premium_route": {
+          "title": "Wie soll der Rollladen eingebunden werden?",
+          "menu_options": {
+            "premium_teach": "Jetzt anlernen (mit dem Handsender)",
+            "premium_adopt": "Ist bereits an diesen USB-Stick angelernt"
+          }
+        },
+        "premium_teach": {
+          "title": "Vorbereitung",
+          "description": "Einen Moment, die Einrichtung wird vorbereitet …"
+        },
+        "premium_instructions": {
+          "title": "Rollladen in den Lernmodus versetzen",
+          "description": "Für diesen Schritt brauchen Sie den Handsender, mit dem Sie den Rollladen schon heute bedienen.\n\n1. Wählen Sie am Handsender den Kanal dieses Rollladens.\n2. Drücken Sie den **Anlernpin im Batteriefach** und danach die **Stop-Taste**. Damit startet der Anlernvorgang für diesen Kanal. Der Rollladen bestätigt meist mit einem kurzen Hin und Her.\n3. Setzen Sie unten den Haken und klicken Sie auf **Weiter**. Home Assistant verbindet sich dann mit dem Rollladen.\n\nBitte versetzen Sie immer nur einen Rollladen gleichzeitig in den Lernmodus.",
+          "data": {
+            "remote_ready": "Der Rollladen ist über den Handsender im Lernmodus"
+          },
+          "submit": "Weiter"
+        },
+        "premium_connect": {
+          "title": "Verbindung wird hergestellt",
+          "description": "Home Assistant verbindet sich mit dem Rollladen. Das dauert nur wenige Sekunden …"
+        },
+        "premium_confirm": {
+          "title": "Verbindung wird geprüft",
+          "description": "Der Rollladen hat geantwortet ✓\n\nHome Assistant prüft jetzt, ob die Verbindung dauerhaft gespeichert ist. Das dauert bis zu eineinhalb Minuten. Bitte drücken Sie währenddessen keine Taste am Handsender."
+        },
+        "premium_failed": {
+          "title": "Das hat nicht geklappt",
+          "description": "Sie können es direkt noch einmal versuchen. Versetzen Sie den Rollladen dazu erneut in den Lernmodus.",
+          "submit": "Erneut versuchen"
+        },
+        "premium_adopt": {
+          "title": "Bereits angelernten Rollladen übernehmen",
+          "description": "Geben Sie die Sendeadresse ein (2 Zeichen, z. B. 10), mit der der Rollladen an diesen USB-Stick angelernt wurde. Home Assistant prüft, ob der Rollladen darauf antwortet.",
+          "data": {
+            "device_enum": "Sendeadresse"
+          }
+        },
+        "premium_name": {
+          "title": "Verbunden ✓",
+          "description": "Der Rollladen ist mit Home Assistant verbunden. Geben Sie ihm noch einen Namen.\n\nDie Laufzeiten für die Positionsanzeige können Sie später unter **Konfigurieren → Kalibrieren** messen lassen.",
+          "data": {
+            "device_name": "Name"
+          }
         }
       },
       "error": {
@@ -207,14 +261,25 @@
         "remote_press_mismatch": "Die zwei Tastendrücke stimmten nicht überein — bitte versuchen Sie es erneut.",
         "remote_capture_timeout": "Keine Fernbedienung erkannt — drücken Sie eine Taste innerhalb des Empfangsfensters.",
         "remote_capture_disconnected": "Der USB-Stick wurde getrennt — schließen Sie ihn wieder an und versuchen Sie es erneut.",
-        "hub_not_loaded": "Der USB-Hub ist nicht geladen. Bitte überprüfen Sie die Hub-Einrichtung und versuchen Sie es erneut."
+        "hub_not_loaded": "Der USB-Hub ist nicht geladen. Bitte überprüfen Sie die Hub-Einrichtung und versuchen Sie es erneut.",
+        "premium_remote_required": "Dieser Weg funktioniert nur mit einem Handsender, an den der Rollladen bereits angelernt ist. Bitte versetzen Sie den Rollladen zuerst in den Lernmodus und setzen Sie dann den Haken.",
+        "premium_no_answer": "Der Rollladen hat nicht geantwortet. Prüfen Sie, ob der richtige Kanal gewählt war und der Rollladen im Lernmodus ist (Anlernpin, dann Stop).",
+        "premium_not_confirmed": "Der Rollladen hat zuerst geantwortet, die Verbindung konnte aber nicht dauerhaft bestätigt werden.",
+        "premium_adopt_no_answer": "Auf dieser Adresse hat kein Rollladen geantwortet. Prüfen Sie die Sendeadresse oder lernen Sie den Rollladen neu an."
       },
       "abort": {
         "pairing_timeout": "Kein Gerät hat innerhalb von 2 Minuten geantwortet. Bitte versuchen Sie es erneut.",
         "pairing_failed": "Kopplung fehlgeschlagen.",
         "device_not_found": "Das ausgewählte Gerät konnte nicht gefunden werden. Bitte versuchen Sie es erneut.",
         "timed_cal_incomplete": "Die Kalibrierung ist unvollständig -- die Öffnungs- und Schließzeiten wurden nicht beide gemessen. Bitte starten Sie die Kalibrierung neu.",
-        "reconfigure_successful": "Konfiguration erfolgreich gespeichert"
+        "reconfigure_successful": "Konfiguration erfolgreich gespeichert",
+        "premium_already_configured": "Dieser Rollladen ist in Home Assistant bereits eingerichtet.",
+        "premium_no_enum": "Es ist keine freie Sendeadresse mehr übrig, oder der USB-Stick hat nicht reagiert."
+      },
+      "progress": {
+        "premium_prepare": "Einen Moment, die Einrichtung wird vorbereitet …",
+        "premium_connect": "Home Assistant verbindet sich mit dem Rollladen …",
+        "premium_confirm": "Es wird geprüft, ob die Verbindung dauerhaft gespeichert ist. Das dauert bis zu eineinhalb Minuten …"
       }
     }
   },
@@ -288,6 +353,13 @@
             "description": "**{device_name}** wurde noch nicht kalibriert und verwendet eine Standard-Fahrzeit von 60 Sekunden — die Positionsanzeige kann ungenau sein.\n\nZur Kalibrierung: **Einstellungen → Geräte & Dienste → Schellenberg USB**, Gerät auswählen, **Konfigurieren** klicken und die Kalibrierungsschritte befolgen."
           }
         }
+      }
+    }
+  },
+  "selector": {
+    "motor_model": {
+      "options": {
+        "21106": "Premium 6 Nm Mini (21106)"
       }
     }
   }

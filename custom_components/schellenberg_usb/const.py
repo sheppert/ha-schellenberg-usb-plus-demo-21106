@@ -165,6 +165,12 @@ PREMIUM_KIND_PING_REPLY = "FE"
 # Ping frame ss{enum}91F0200: answered only by motors that learned the enum.
 PREMIUM_PING_PAYLOAD = "0200"
 PREMIUM_PING_TIMEOUT = 5.0  # seconds; real replies arrive within ~1 s
+PREMIUM_TEACH_PING_ATTEMPTS = 3  # pings after "40" until the motor answers
+# Learn mode: the motor repeats its status every 4-8 s for ~30 s after "40".
+# Confirmation waits for this much silence (capped) before the final ping.
+PREMIUM_LEARN_QUIET = 12.0  # seconds without a frame from the motor
+PREMIUM_LEARN_MAX_WAIT = 90.0  # seconds cap for the quiet wait
+CONF_MOTOR_MODEL = "motor_model"  # article number chosen at pairing, e.g. "21106"
 CONF_INITIAL_POSITION = "initial_position"  # int 0-100; timed motors only
 
 # Phase 8: Async robustness

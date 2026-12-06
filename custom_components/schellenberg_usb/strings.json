@@ -46,7 +46,8 @@
           "menu_options": {
             "pair": "Pair automatically",
             "manual_add": "Add manually (already paired)",
-            "delegate": "Pair a motor that's already paired with a remote"
+            "delegate": "Pair a motor that's already paired with a remote",
+            "premium": "Premium radio tube motor (pair via handheld remote)"
           }
         },
         "manual_add": {
@@ -188,6 +189,59 @@
             "remove_confirm_apply": "Remove",
             "reconfigure_menu": "Cancel"
           }
+        },
+        "premium": {
+          "title": "Premium radio tube motor",
+          "description": "Choose your motor model. Only models tested with this procedure are offered. Please add other motors using the other options in the previous menu.",
+          "data": {
+            "motor_model": "Motor model"
+          }
+        },
+        "premium_route": {
+          "title": "How should the blind be added?",
+          "menu_options": {
+            "premium_teach": "Pair now (with the handheld remote)",
+            "premium_adopt": "Already paired with this USB stick"
+          }
+        },
+        "premium_teach": {
+          "title": "Getting ready",
+          "description": "One moment, the setup is being prepared…"
+        },
+        "premium_instructions": {
+          "title": "Put the blind into learn mode",
+          "description": "For this step you need the handheld remote you already use for this blind.\n\n1. Select the blind's channel on the remote.\n2. Press the **learn pin in the battery compartment**, then the **Stop button**. This starts the learn process for this channel. The blind usually confirms with a short back-and-forth movement.\n3. Tick the box below and click **Next**. Home Assistant then connects to the blind.\n\nPlease put only one blind into learn mode at a time.",
+          "data": {
+            "remote_ready": "The blind is in learn mode via the handheld remote"
+          },
+          "submit": "Next"
+        },
+        "premium_connect": {
+          "title": "Connecting",
+          "description": "Home Assistant is connecting to the blind. This only takes a few seconds…"
+        },
+        "premium_confirm": {
+          "title": "Checking the connection",
+          "description": "The blind has answered ✓\n\nHome Assistant now checks that the connection is stored permanently. This takes up to a minute and a half. Please do not press any button on the remote in the meantime."
+        },
+        "premium_failed": {
+          "title": "That did not work",
+          "description": "You can try again right away. Put the blind into learn mode again first.",
+          "submit": "Try again"
+        },
+        "premium_adopt": {
+          "title": "Add an already paired blind",
+          "description": "Enter the transmit address (2 characters, e.g. 10) the blind was paired with on this USB stick. Home Assistant checks whether the blind answers on it.",
+          "data": {
+            "device_enum": "Transmit address"
+          }
+        },
+        "premium_name": {
+          "title": "Connected ✓",
+          "description": "The blind is connected to Home Assistant. Give it a name.\n\nYou can measure the travel times for the position display later under **Configure → Calibrate**.",
+          "data": {
+            "device_name": "Name"
+          }
         }
       },
       "error": {
@@ -207,14 +261,25 @@
         "remote_press_mismatch": "The two presses did not match — please try again.",
         "remote_capture_timeout": "No remote detected — press a button within the listening window.",
         "remote_capture_disconnected": "The USB stick disconnected — reconnect and try again.",
-        "hub_not_loaded": "The USB hub is not loaded. Please check the hub setup and try again."
+        "hub_not_loaded": "The USB hub is not loaded. Please check the hub setup and try again.",
+        "premium_remote_required": "This option only works with a handheld remote the blind is already paired with. Please put the blind into learn mode first, then tick the box.",
+        "premium_no_answer": "The blind did not answer. Check that the right channel was selected and that the blind is in learn mode (learn pin, then Stop).",
+        "premium_not_confirmed": "The blind answered at first, but the connection could not be confirmed permanently.",
+        "premium_adopt_no_answer": "No blind answered on this address. Check the transmit address or pair the blind again."
       },
       "abort": {
         "pairing_timeout": "No device responded within 2 minutes. Please try again.",
         "pairing_failed": "Pairing failed.",
         "device_not_found": "The selected device could not be found. Please try again.",
         "timed_cal_incomplete": "Calibration is incomplete — the open and close times were not both measured. Please start the calibration again.",
-        "reconfigure_successful": "Configuration saved successfully"
+        "reconfigure_successful": "Configuration saved successfully",
+        "premium_already_configured": "This blind is already set up in Home Assistant.",
+        "premium_no_enum": "No free transmit address is left, or the USB stick did not respond."
+      },
+      "progress": {
+        "premium_prepare": "One moment, the setup is being prepared…",
+        "premium_connect": "Home Assistant is connecting to the blind…",
+        "premium_confirm": "Checking that the connection is stored permanently. This takes up to a minute and a half…"
       }
     }
   },
@@ -288,6 +353,13 @@
             "description": "**{device_name}** has not been timed-calibrated and uses a default travel time of 60 seconds — the position slider may be inaccurate.\n\nTo fix this, go to **Settings → Devices & Services → Schellenberg USB**, select the device, click **Configure**, and follow the timed calibration steps."
           }
         }
+      }
+    }
+  },
+  "selector": {
+    "motor_model": {
+      "options": {
+        "21106": "Premium 6 Nm Mini (21106)"
       }
     }
   }

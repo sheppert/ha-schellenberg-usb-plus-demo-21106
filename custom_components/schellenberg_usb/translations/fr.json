@@ -46,7 +46,8 @@
           "menu_options": {
             "pair": "Appairer automatiquement",
             "manual_add": "Ajouter manuellement (déjà appairé)",
-            "delegate": "Appairer un moteur déjà appairé avec une télécommande"
+            "delegate": "Appairer un moteur déjà appairé avec une télécommande",
+            "premium": "Moteur tubulaire radio Premium (appairer avec la télécommande)"
           }
         },
         "manual_add": {
@@ -188,6 +189,59 @@
             "remove_confirm_apply": "Supprimer",
             "reconfigure_menu": "Annuler"
           }
+        },
+        "premium": {
+          "title": "Moteur tubulaire radio Premium",
+          "description": "Choisissez le modèle de votre moteur. Seuls les modèles testés avec cette procédure sont proposés. Veuillez ajouter les autres moteurs avec les autres options du menu précédent.",
+          "data": {
+            "motor_model": "Modèle de moteur"
+          }
+        },
+        "premium_route": {
+          "title": "Comment le volet doit-il être ajouté ?",
+          "menu_options": {
+            "premium_teach": "Appairer maintenant (avec la télécommande)",
+            "premium_adopt": "Déjà appairé avec cette clé USB"
+          }
+        },
+        "premium_teach": {
+          "title": "Préparation",
+          "description": "Un instant, la configuration est en cours de préparation…"
+        },
+        "premium_instructions": {
+          "title": "Mettre le volet en mode apprentissage",
+          "description": "Pour cette étape, vous avez besoin de la télécommande avec laquelle vous commandez déjà ce volet.\n\n1. Sélectionnez le canal du volet sur la télécommande.\n2. Appuyez sur la **broche d'apprentissage dans le compartiment à piles**, puis sur le **bouton Stop**. Cela lance l'apprentissage pour ce canal. Le volet le confirme généralement par un bref mouvement de va-et-vient.\n3. Cochez la case ci-dessous et cliquez sur **Suivant**. Home Assistant se connecte alors au volet.\n\nNe mettez qu'un seul volet à la fois en mode apprentissage.",
+          "data": {
+            "remote_ready": "Le volet est en mode apprentissage via la télécommande"
+          },
+          "submit": "Suivant"
+        },
+        "premium_connect": {
+          "title": "Connexion en cours",
+          "description": "Home Assistant se connecte au volet. Cela ne prend que quelques secondes…"
+        },
+        "premium_confirm": {
+          "title": "Vérification de la connexion",
+          "description": "Le volet a répondu ✓\n\nHome Assistant vérifie maintenant que la connexion est enregistrée durablement. Cela prend jusqu'à une minute et demie. Veuillez n'appuyer sur aucun bouton de la télécommande pendant ce temps."
+        },
+        "premium_failed": {
+          "title": "Cela n'a pas fonctionné",
+          "description": "Vous pouvez réessayer tout de suite. Remettez d'abord le volet en mode apprentissage.",
+          "submit": "Réessayer"
+        },
+        "premium_adopt": {
+          "title": "Ajouter un volet déjà appairé",
+          "description": "Saisissez l'adresse d'émission (2 caractères, p. ex. 10) avec laquelle le volet a été appairé à cette clé USB. Home Assistant vérifie si le volet y répond.",
+          "data": {
+            "device_enum": "Adresse d'émission"
+          }
+        },
+        "premium_name": {
+          "title": "Connecté ✓",
+          "description": "Le volet est connecté à Home Assistant. Donnez-lui un nom.\n\nVous pourrez mesurer les durées de course pour l'affichage de la position plus tard sous **Configurer → Calibrer**.",
+          "data": {
+            "device_name": "Nom"
+          }
         }
       },
       "error": {
@@ -207,14 +261,25 @@
         "remote_press_mismatch": "Les deux pressions ne correspondent pas — veuillez réessayer.",
         "remote_capture_timeout": "Aucune télécommande détectée — appuyez sur un bouton dans la fenêtre d'écoute.",
         "remote_capture_disconnected": "La clé USB s'est déconnectée — reconnectez-la et réessayez.",
-        "hub_not_loaded": "Le hub USB n'est pas chargé. Veuillez vérifier la configuration du hub et réessayer."
+        "hub_not_loaded": "Le hub USB n'est pas chargé. Veuillez vérifier la configuration du hub et réessayer.",
+        "premium_remote_required": "Cette option ne fonctionne qu'avec une télécommande à laquelle le volet est déjà appairé. Mettez d'abord le volet en mode apprentissage, puis cochez la case.",
+        "premium_no_answer": "Le volet n'a pas répondu. Vérifiez que le bon canal a été sélectionné et que le volet est en mode apprentissage (broche d'apprentissage, puis Stop).",
+        "premium_not_confirmed": "Le volet a d'abord répondu, mais la connexion n'a pas pu être confirmée durablement.",
+        "premium_adopt_no_answer": "Aucun volet n'a répondu sur cette adresse. Vérifiez l'adresse d'émission ou appairez à nouveau le volet."
       },
       "abort": {
         "pairing_timeout": "Aucun appareil n'a répondu dans les 2 minutes. Veuillez réessayer.",
         "pairing_failed": "Échec de l'appairage.",
         "device_not_found": "L'appareil sélectionné est introuvable. Veuillez réessayer.",
         "timed_cal_incomplete": "La calibration est incomplète -- les temps d'ouverture et de fermeture n'ont pas tous deux été mesurés. Veuillez recommencer la calibration.",
-        "reconfigure_successful": "Configuration enregistrée avec succès"
+        "reconfigure_successful": "Configuration enregistrée avec succès",
+        "premium_already_configured": "Ce volet est déjà configuré dans Home Assistant.",
+        "premium_no_enum": "Il ne reste aucune adresse d'émission libre, ou la clé USB n'a pas répondu."
+      },
+      "progress": {
+        "premium_prepare": "Un instant, la configuration est en cours de préparation…",
+        "premium_connect": "Home Assistant se connecte au volet…",
+        "premium_confirm": "Vérification que la connexion est enregistrée durablement. Cela prend jusqu'à une minute et demie…"
       }
     }
   },
@@ -288,6 +353,13 @@
             "description": "**{device_name}** n'a pas été calibré et utilise un temps de déplacement par défaut de 60 secondes — le curseur de position peut être imprécis.\n\nPour calibrer, allez dans **Paramètres → Appareils et Services → Schellenberg USB**, sélectionnez l'appareil, cliquez sur **Configurer** et suivez les étapes de calibration."
           }
         }
+      }
+    }
+  },
+  "selector": {
+    "motor_model": {
+      "options": {
+        "21106": "Premium 6 Nm Mini (21106)"
       }
     }
   }

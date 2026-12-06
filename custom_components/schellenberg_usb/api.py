@@ -57,8 +57,11 @@ from .const import (
     PAIRING_TIMEOUT,
     PREMIUM_KIND_PING_REPLY,
     PREMIUM_KIND_STATUS,
+    PREMIUM_LEARN_MAX_WAIT,
+    PREMIUM_LEARN_QUIET,
     PREMIUM_PING_PAYLOAD,
     PREMIUM_PING_TIMEOUT,
+    PREMIUM_TEACH_PING_ATTEMPTS,
     RECONNECT_BACKOFF_BASE,
     RECONNECT_BACKOFF_CAP,
     REMOTE_DEDUP_WINDOW,
@@ -104,6 +107,8 @@ class SchellenbergUsbApi:
         # Pending premium ping: (reply enum high nibble, future -> motor id).
         self._ping_future: tuple[str, asyncio.Future[str]] | None = None
         self._ping_lock = asyncio.Lock()
+        # Loop time of the last "1F" frame per device id (learn-mode detection).
+        self._premium_last_frame: dict[str, float] = {}
         self._is_connecting = False
         self._pairing_future: asyncio.Future[str] | None = None
         self._stop_pairing_task: asyncio.Task[None] | None = (
@@ -518,6 +523,7 @@ class SchellenbergUsbApi:
                 # generic 00/01/02 codes, but ONLY for registered premium
                 # motors; "1F" frames of any other device pass through unchanged.
                 if command == CMD_PREMIUM:
+                    self._premium_last_frame[device_id] = self.hass.loop.time()
                     premium_kind = message[12:14]
                     premium_value = message[14:16]
                     if premium_kind == PREMIUM_KIND_PING_REPLY and self._resolve_ping(
@@ -1114,6 +1120,76 @@ class SchellenbergUsbApi:
                 return None
             finally:
                 self._ping_future = None
+
+    async def find_free_premium_enum(
+        self, exclude: set[str] | None = None
+    ) -> str | None:
+        """Return an enum no motor knows yet, or None when none is left.
+
+        Skips enums used by registered devices or listed in `exclude`, and
+        enums ending in 1 (used by the Schellenberg 5-channel remotes). A
+        candidate is only taken if no motor answers a ping on it: a motor
+        removed from Home Assistant still remembers its enum.
+        """
+        used = {e.upper() for e in self._registered_devices.values() if e}
+        used |= {e.upper() for e in exclude or set()}
+        for slot in range(PAIRING_DEVICE_ENUM_START, MAX_DEVICE_ENUM + 1):
+            candidate = f"{slot:02X}"
+            if candidate in used or candidate.endswith("1"):
+                continue
+            if await self.ping_device(candidate) is not None:
+                _LOGGER.info(
+                    "Enum %s is still known to a motor, skipping it", candidate
+                )
+                continue
+            return candidate
+        return None
+
+    async def premium_teach(self, device_enum: str) -> str | None:
+        """Teach the stick to a premium motor that is in learn mode.
+
+        Sends allow-pairing (40) on the enum, then pings until the motor
+        answers. Returns the motor's device id, or None if nobody answered.
+        """
+        await self.allow_pairing_on_device(device_enum, track_retry=False)
+        for _ in range(PREMIUM_TEACH_PING_ATTEMPTS):
+            motor_id = await self.ping_device(device_enum)
+            if motor_id is not None:
+                _LOGGER.info(
+                    "Premium motor %s answered on enum %s", motor_id, device_enum
+                )
+                return motor_id
+        _LOGGER.warning("No premium motor answered on enum %s", device_enum)
+        return None
+
+    async def premium_confirm(
+        self,
+        device_enum: str,
+        motor_id: str,
+        quiet: float = PREMIUM_LEARN_QUIET,
+        max_wait: float = PREMIUM_LEARN_MAX_WAIT,
+    ) -> bool:
+        """Confirm the motor kept the stick after its learn mode ended.
+
+        Waits until the motor has been silent for `quiet` seconds (learn mode
+        over, capped at `max_wait`), then checks that it still answers a ping.
+        """
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        while loop.time() - start < max_wait:
+            last = self._premium_last_frame.get(motor_id, start)
+            if loop.time() - max(last, start) >= quiet:
+                break
+            await asyncio.sleep(min(1.0, quiet))
+        for _ in range(2):
+            if await self.ping_device(device_enum) == motor_id:
+                return True
+        _LOGGER.warning(
+            "Premium motor %s did not confirm enum %s after learn mode",
+            motor_id,
+            device_enum,
+        )
+        return False
 
     async def control_blind(self, device_enum: str, action: str) -> None:
         """Send a control command to a specific blind.

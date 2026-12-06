@@ -46,7 +46,8 @@
           "menu_options": {
             "pair": "Emparejar automáticamente",
             "manual_add": "Añadir manualmente (ya emparejado)",
-            "delegate": "Emparejar un motor que ya está emparejado con un mando"
+            "delegate": "Emparejar un motor que ya está emparejado con un mando",
+            "premium": "Motor tubular de radio Premium (emparejar con el mando a distancia)"
           }
         },
         "manual_add": {
@@ -188,6 +189,59 @@
             "remove_confirm_apply": "Eliminar",
             "reconfigure_menu": "Cancelar"
           }
+        },
+        "premium": {
+          "title": "Motor tubular de radio Premium",
+          "description": "Elija el modelo de su motor. Solo se ofrecen modelos probados con este procedimiento. Añada otros motores con las demás opciones del menú anterior.",
+          "data": {
+            "motor_model": "Modelo de motor"
+          }
+        },
+        "premium_route": {
+          "title": "¿Cómo se debe añadir la persiana?",
+          "menu_options": {
+            "premium_teach": "Emparejar ahora (con el mando a distancia)",
+            "premium_adopt": "Ya está emparejada con este stick USB"
+          }
+        },
+        "premium_teach": {
+          "title": "Preparando",
+          "description": "Un momento, se está preparando la configuración…"
+        },
+        "premium_instructions": {
+          "title": "Poner la persiana en modo de aprendizaje",
+          "description": "Para este paso necesita el mando a distancia con el que ya maneja esta persiana.\n\n1. Seleccione el canal de la persiana en el mando.\n2. Pulse el **pin de aprendizaje del compartimento de las pilas** y después el **botón Stop**. Así se inicia el aprendizaje para este canal. Normalmente la persiana lo confirma con un breve movimiento de ida y vuelta.\n3. Marque la casilla de abajo y haga clic en **Siguiente**. Home Assistant se conectará entonces con la persiana.\n\nPonga solo una persiana a la vez en modo de aprendizaje.",
+          "data": {
+            "remote_ready": "La persiana está en modo de aprendizaje mediante el mando"
+          },
+          "submit": "Siguiente"
+        },
+        "premium_connect": {
+          "title": "Conectando",
+          "description": "Home Assistant se está conectando con la persiana. Solo tarda unos segundos…"
+        },
+        "premium_confirm": {
+          "title": "Comprobando la conexión",
+          "description": "La persiana ha respondido ✓\n\nHome Assistant comprueba ahora que la conexión quede guardada de forma permanente. Tarda hasta minuto y medio. No pulse ningún botón del mando mientras tanto."
+        },
+        "premium_failed": {
+          "title": "No ha funcionado",
+          "description": "Puede volver a intentarlo ahora mismo. Ponga antes la persiana de nuevo en modo de aprendizaje.",
+          "submit": "Reintentar"
+        },
+        "premium_adopt": {
+          "title": "Añadir una persiana ya emparejada",
+          "description": "Introduzca la dirección de envío (2 caracteres, p. ej. 10) con la que la persiana se emparejó con este stick USB. Home Assistant comprueba si la persiana responde en ella.",
+          "data": {
+            "device_enum": "Dirección de envío"
+          }
+        },
+        "premium_name": {
+          "title": "Conectada ✓",
+          "description": "La persiana está conectada con Home Assistant. Póngale un nombre.\n\nLos tiempos de recorrido para mostrar la posición se pueden medir más adelante en **Configurar → Calibrar**.",
+          "data": {
+            "device_name": "Nombre"
+          }
         }
       },
       "error": {
@@ -207,14 +261,25 @@
         "remote_press_mismatch": "Las dos pulsaciones no coincidieron — inténtelo de nuevo.",
         "remote_capture_timeout": "Mando no detectado — pulse un botón dentro de la ventana de escucha.",
         "remote_capture_disconnected": "El stick USB se desconectó — reconéctelo e inténtelo de nuevo.",
-        "hub_not_loaded": "El hub USB no está cargado. Compruebe la configuración del hub e inténtelo de nuevo."
+        "hub_not_loaded": "El hub USB no está cargado. Compruebe la configuración del hub e inténtelo de nuevo.",
+        "premium_remote_required": "Esta opción solo funciona con un mando a distancia con el que la persiana ya esté emparejada. Ponga primero la persiana en modo de aprendizaje y después marque la casilla.",
+        "premium_no_answer": "La persiana no ha respondido. Compruebe que se eligió el canal correcto y que la persiana está en modo de aprendizaje (pin de aprendizaje y después Stop).",
+        "premium_not_confirmed": "La persiana respondió al principio, pero no se pudo confirmar la conexión de forma permanente.",
+        "premium_adopt_no_answer": "Ninguna persiana ha respondido en esta dirección. Compruebe la dirección de envío o vuelva a emparejar la persiana."
       },
       "abort": {
         "pairing_timeout": "Ningún dispositivo respondió en 2 minutos. Por favor, inténtelo de nuevo.",
         "pairing_failed": "Error en el emparejamiento.",
         "device_not_found": "No se pudo encontrar el dispositivo seleccionado. Por favor, inténtelo de nuevo.",
         "timed_cal_incomplete": "La calibración está incompleta -- los tiempos de apertura y cierre no se midieron ambos. Por favor, inicie la calibración de nuevo.",
-        "reconfigure_successful": "Configuración guardada correctamente"
+        "reconfigure_successful": "Configuración guardada correctamente",
+        "premium_already_configured": "Esta persiana ya está configurada en Home Assistant.",
+        "premium_no_enum": "No queda ninguna dirección de envío libre o el stick USB no ha respondido."
+      },
+      "progress": {
+        "premium_prepare": "Un momento, se está preparando la configuración…",
+        "premium_connect": "Home Assistant se está conectando con la persiana…",
+        "premium_confirm": "Comprobando que la conexión quede guardada de forma permanente. Tarda hasta minuto y medio…"
       }
     }
   },
@@ -288,6 +353,13 @@
             "description": "**{device_name}** no ha sido calibrado y usa un tiempo de desplazamiento predeterminado de 60 segundos — el control deslizante de posición puede ser impreciso.\n\nPara calibrar, ve a **Configuración → Dispositivos y Servicios → Schellenberg USB**, selecciona el dispositivo, haz clic en **Configurar** y sigue los pasos de calibración."
           }
         }
+      }
+    }
+  },
+  "selector": {
+    "motor_model": {
+      "options": {
+        "21106": "Premium 6 Nm Mini (21106)"
       }
     }
   }

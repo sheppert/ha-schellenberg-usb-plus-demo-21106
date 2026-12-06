@@ -34,6 +34,7 @@ from .const import (
     SUBENTRY_TYPE_BLIND,
 )
 from .api import DeviceLimitReached
+from .config_flow_premium import PremiumTubeSubentryFlow
 from .options_flow import SchellenbergOptionsFlowHandler
 from .options_flow_calibration import CalibrationFlowHandler
 from .options_flow_timed_calibration import TimedCalibrationFlowHandler
@@ -212,7 +213,7 @@ class SchellenbergUsbConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
 
-class SchellenbergPairingSubentryFlow(ConfigSubentryFlow):
+class SchellenbergPairingSubentryFlow(PremiumTubeSubentryFlow):
     """Flow for adding new blind devices as subentries."""
 
     VERSION = 1
@@ -303,7 +304,7 @@ class SchellenbergPairingSubentryFlow(ConfigSubentryFlow):
         self._pending_is_bidirectional = False
         return self.async_show_menu(
             step_id="menu",
-            menu_options=["pair", "manual_add", "delegate"],
+            menu_options=["pair", "manual_add", "delegate", "premium"],
         )
 
     async def async_step_manual_add(
