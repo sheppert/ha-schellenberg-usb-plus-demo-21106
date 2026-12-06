@@ -103,13 +103,15 @@ Pairing is performed through the motor's connected Schellenberg remote or wall s
 These motors have a dedicated menu entry: **Premium radio tube motor (pair via handheld remote)**. It is verified with the **21106** only; the other article numbers are not offered yet. You need a handheld remote (e.g. 20016) the motor is already paired with.
 
 1. Choose the motor model and **Pair now (with the handheld remote)**.
-2. On the remote, select the blind's channel, press the **learn pin in the battery compartment**, then **Stop**. The blind usually confirms with a short back-and-forth movement.
-3. Tick the confirmation box and click **Next**. The integration sends allow-pairing (`40`) and checks that the motor answers. It then waits until the motor's learn mode has ended and checks again, so the pairing is known to be stored permanently (takes up to 1.5 minutes).
-4. Name the blind. Calibrate the travel times later via **Configure → Calibrate**.
+2. Have the remote at hand, tick the confirmation box and click **Next**. Do not press anything on the remote yet.
+3. Home Assistant now listens for the remote. On the remote, select the blind's channel, press the **learn pin in the battery compartment**, then **Stop**. The blind usually confirms with a short back-and-forth movement.
+4. As soon as the stick receives the remote's learn signal, the integration sends allow-pairing (`40`) itself and pings until the motor answers. It then waits until the motor's learn mode has ended and checks again, so the pairing is known to be stored permanently (takes up to 1.5 minutes).
+5. Name the blind. Calibrate the travel times later via **Configure → Calibrate**.
 
 Notes:
 
 - Only `40` is sent; the pair/direction command `60` is not needed for these motors.
+- The motor accepts a new sender only for a few seconds after the remote's learn signal. That is why Home Assistant waits for the remote's signal instead of asking you to click after pressing the buttons.
 - The motor reports every movement itself (remote, Smart Friends Box or Home Assistant), so binding a remote is not needed. The blind's **Configure** menu offers **Check connection** instead.
 - Before using a transmit address, the integration checks that no motor still answers on it. A motor removed from Home Assistant keeps its pairing, because the pairing is stored in the motor, not in the stick.
 - A motor that already learned this stick (for example during manual tests) can be added via **Already paired with this USB stick** by entering its transmit address.
