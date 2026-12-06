@@ -206,20 +206,13 @@
           }
         },
         "premium_teach": {
-          "title": "Preparando",
-          "description": "Un momento, se está preparando la configuración…"
-        },
-        "premium_wait_remote": {
-          "title": "Poner la persiana en modo de aprendizaje",
-          "description": "Home Assistant ya está escuchando el mando a distancia que ya utiliza para esta persiana.\n\n1. Seleccione en el mando el canal de esta persiana.\n2. Pulse el **pin de aprendizaje del compartimento de las pilas** y después el **botón Stop**. La persiana suele confirmarlo con un breve movimiento de ida y vuelta.\n\nEn cuanto Home Assistant reciba la señal de aprendizaje, se conectará por sí mismo a la persiana. Ponga solo una persiana a la vez en modo de aprendizaje."
+          "title": "Preparando"
         },
         "premium_connect": {
-          "title": "Conectando",
-          "description": "La señal de aprendizaje de su mando ha llegado ✓ Ya puede desactivar el modo de aprendizaje del mando; Home Assistant ya no lo necesita.\n\nHome Assistant se está conectando a la persiana. Puede tardar hasta un minuto…"
+          "title": "Esperando a la persiana"
         },
         "premium_confirm": {
-          "title": "Comprobando la conexión",
-          "description": "La persiana ha respondido ✓\n\nHome Assistant comprueba ahora que la conexión quede guardada de forma permanente. Tarda hasta minuto y medio. No pulse ningún botón del mando mientras tanto."
+          "title": "Comprobando la conexión"
         },
         "premium_failed": {
           "title": "No ha funcionado",
@@ -241,8 +234,20 @@
           }
         },
         "premium_check": {
-          "title": "Comprobando la conexión",
-          "description": "Home Assistant comprueba si {device_name} responde. Tarda unos segundos…"
+          "title": "Comprobando la conexión"
+        },
+        "premium_instructions": {
+          "title": "Iniciar el emparejamiento en el mando",
+          "description": "Home Assistant está escuchando el mando a distancia que ya utiliza para esta persiana.\n\n1. Seleccione el canal de la persiana en el mando.\n2. Pulse el **pin de aprendizaje del compartimento de las pilas** y después el **botón Stop**. La persiana suele confirmarlo con un breve movimiento de ida y vuelta.\n3. Active el interruptor de abajo y haga clic en **Siguiente**.\n\nEn cuanto llega la señal de aprendizaje, Home Assistant se conecta solo con la persiana, incluso antes de que haga clic. Ponga en modo de aprendizaje solo una persiana a la vez.",
+          "data": {
+            "remote_started": "He iniciado el emparejamiento en el mando"
+          },
+          "submit": "Siguiente"
+        },
+        "premium_success": {
+          "title": "Ha funcionado ✓",
+          "description": "La persiana ha respondido a Home Assistant.\n\nYa puede desactivar el emparejamiento en el mando.\n\nHaga clic en **Siguiente**. Home Assistant comprobará después que la conexión se ha guardado de forma permanente.",
+          "submit": "Siguiente"
         }
       },
       "error": {
@@ -267,7 +272,8 @@
         "premium_not_confirmed": "La persiana respondió al principio, pero no se pudo confirmar la conexión de forma permanente.",
         "premium_adopt_no_answer": "Ninguna persiana ha respondido en esta dirección. Compruebe la dirección de envío o vuelva a emparejar la persiana.",
         "premium_stick_offline": "El stick USB no está conectado en este momento, por lo que no se ha enviado nada a la persiana. Compruebe el estado de conexión del stick, espere a que vuelva a estar conectado e inténtelo de nuevo.",
-        "premium_no_learn_signal": "Home Assistant no ha recibido ninguna señal de aprendizaje del mando. Compruebe que pulsó el pin de aprendizaje del compartimento de las pilas y después el botón Stop, y que el mando está al alcance de radio del stick USB."
+        "premium_no_learn_signal": "Home Assistant no ha recibido ninguna señal de aprendizaje del mando. Compruebe que pulsó el pin de aprendizaje del compartimento de las pilas y después el botón Stop, y que el mando está al alcance de radio del stick USB.",
+        "premium_remote_required": "Inicie primero el emparejamiento en el mando (pin de aprendizaje del compartimento de las pilas y después el botón Stop) y luego active el interruptor."
       },
       "abort": {
         "pairing_timeout": "Ningún dispositivo respondió en 2 minutos. Por favor, inténtelo de nuevo.",
@@ -284,10 +290,9 @@
       },
       "progress": {
         "premium_prepare": "Un momento, se está preparando la configuración…",
-        "premium_connect": "Home Assistant se está conectando a la persiana. Puede tardar hasta un minuto…",
-        "premium_confirm": "Comprobando que la conexión quede guardada de forma permanente. Tarda hasta minuto y medio…",
-        "premium_check": "Comprobando si {device_name} responde…",
-        "premium_wait_remote": "Esperando la señal de aprendizaje: seleccione el canal, pulse el pin de aprendizaje del compartimento de las pilas y después el botón Stop…"
+        "premium_connect": "Home Assistant está esperando la respuesta de la persiana. Puede tardar hasta un minuto…",
+        "premium_confirm": "Home Assistant comprueba que la conexión se ha guardado de forma permanente. Tarda hasta un minuto y medio. No pulse ningún botón del mando mientras tanto.",
+        "premium_check": "Home Assistant comprueba si {device_name} responde. Tarda unos segundos…"
       }
     }
   },

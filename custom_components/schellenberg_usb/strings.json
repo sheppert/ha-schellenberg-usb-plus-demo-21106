@@ -206,20 +206,13 @@
           }
         },
         "premium_teach": {
-          "title": "Getting ready",
-          "description": "One moment, the setup is being prepared…"
-        },
-        "premium_wait_remote": {
-          "title": "Put the blind into learn mode",
-          "description": "Home Assistant is now listening for the handheld remote you already use for this blind.\n\n1. Select the blind's channel on the remote.\n2. Press the **learn pin in the battery compartment**, then the **Stop button**. The blind usually confirms with a short back-and-forth movement.\n\nAs soon as Home Assistant receives the learn signal, it connects to the blind on its own. Please put only one blind into learn mode at a time."
+          "title": "Getting ready"
         },
         "premium_connect": {
-          "title": "Connecting",
-          "description": "The learn signal of your remote has arrived ✓ You can switch the remote's learn mode off again now; Home Assistant does not need it any more.\n\nHome Assistant is now connecting to the blind. This can take up to a minute…"
+          "title": "Waiting for the blind"
         },
         "premium_confirm": {
-          "title": "Checking the connection",
-          "description": "The blind has answered ✓\n\nHome Assistant now checks that the connection is stored permanently. This takes up to a minute and a half. Please do not press any button on the remote in the meantime."
+          "title": "Checking the connection"
         },
         "premium_failed": {
           "title": "That did not work",
@@ -241,8 +234,20 @@
           }
         },
         "premium_check": {
-          "title": "Checking connection",
-          "description": "Home Assistant checks whether {device_name} answers. This takes a few seconds…"
+          "title": "Checking connection"
+        },
+        "premium_instructions": {
+          "title": "Start pairing on the handheld remote",
+          "description": "Home Assistant is listening for the handheld remote you already use for this blind.\n\n1. Select the blind's channel on the remote.\n2. Press the **learn pin in the battery compartment**, then the **Stop button**. The blind usually confirms with a short back-and-forth movement.\n3. Switch on the toggle below and click **Next**.\n\nAs soon as the learn signal arrives, Home Assistant connects to the blind on its own, even before you click. Please put only one blind into learn mode at a time.",
+          "data": {
+            "remote_started": "I have started pairing on the handheld remote"
+          },
+          "submit": "Next"
+        },
+        "premium_success": {
+          "title": "That worked ✓",
+          "description": "The blind has answered Home Assistant.\n\nYou can switch off pairing on the handheld remote now.\n\nClick **Next**. Home Assistant then checks that the connection is stored permanently.",
+          "submit": "Next"
         }
       },
       "error": {
@@ -267,7 +272,8 @@
         "premium_not_confirmed": "The blind answered at first, but the connection could not be confirmed permanently.",
         "premium_adopt_no_answer": "No blind answered on this address. Check the transmit address or pair the blind again.",
         "premium_stick_offline": "The USB stick is not connected right now, so nothing was sent to the blind. Check the stick's connection status, wait until it is connected again, then try again.",
-        "premium_no_learn_signal": "Home Assistant did not receive a learn signal from the handheld remote. Check that you pressed the learn pin in the battery compartment and then the Stop button, and that the remote is within radio range of the USB stick."
+        "premium_no_learn_signal": "Home Assistant did not receive a learn signal from the handheld remote. Check that you pressed the learn pin in the battery compartment and then the Stop button, and that the remote is within radio range of the USB stick.",
+        "premium_remote_required": "Please start pairing on the handheld remote first (learn pin in the battery compartment, then the Stop button), then switch on the toggle."
       },
       "abort": {
         "pairing_timeout": "No device responded within 2 minutes. Please try again.",
@@ -284,10 +290,9 @@
       },
       "progress": {
         "premium_prepare": "One moment, the setup is being prepared…",
-        "premium_connect": "Home Assistant is connecting to the blind. This can take up to a minute…",
-        "premium_confirm": "Checking that the connection is stored permanently. This takes up to a minute and a half…",
-        "premium_check": "Checking whether {device_name} answers…",
-        "premium_wait_remote": "Waiting for the learn signal: select the channel, press the learn pin in the battery compartment, then the Stop button…"
+        "premium_connect": "Home Assistant is waiting for the blind to answer. This can take up to a minute…",
+        "premium_confirm": "Home Assistant checks that the connection is stored permanently. This takes up to a minute and a half. Please do not press any button on the remote meanwhile.",
+        "premium_check": "Home Assistant checks whether {device_name} answers. This takes a few seconds…"
       }
     }
   },

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from types import MappingProxyType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -154,6 +155,21 @@ async def test_wait_learn_signal_ignores_an_old_press(hass: HomeAssistant) -> No
     api = _connected_api(hass)
     api._last_learn_signal = (hass.loop.time() - 30.0, "DEF456")
     assert await api.premium_wait_learn_signal(timeout=0.05) is None
+
+
+@pytest.mark.asyncio
+async def test_wait_learn_signal_counts_presses_since_pairing_was_chosen(
+    hass: HomeAssistant,
+) -> None:
+    """A press after `since` counts even when older than the recent window."""
+    api = _connected_api(hass)
+    now = hass.loop.time()
+    api._last_learn_signal = (now - 20.0, "DEF456")
+    assert await api.premium_wait_learn_signal(timeout=0.05, since=now - 25.0) == (
+        "DEF456"
+    )
+    # A press before pairing was chosen does not count.
+    assert await api.premium_wait_learn_signal(timeout=0.05, since=now - 10.0) is None
 
 
 @pytest.mark.asyncio
@@ -330,43 +346,121 @@ async def test_model_selection_leads_to_route_menu(
     assert result["menu_options"] == ["premium_teach", "premium_adopt"]
 
 
+async def _listen(flow: SchellenbergPairingSubentryFlow) -> Any:
+    """Show the remote's steps and let the background teach run to its end."""
+    form = await flow.async_step_premium_instructions(None)
+    assert form["type"] == FlowResultType.FORM
+    assert form["step_id"] == "premium_instructions"
+    assert flow._premium_teach_task is not None
+    await flow._premium_teach_task
+    return form
+
+
 @pytest.mark.asyncio
 async def test_teach_happy_path_creates_premium_blind(
-    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
+    hass: HomeAssistant,
+    enable_custom_integrations: None,
+    hub_entry: ConfigEntry,
+    api: MagicMock,
 ) -> None:
-    """Prepare, wait for the remote, connect, confirm and name create the blind."""
-    flow = _flow(hass, hub_entry, api)
+    """The whole teach route through Home Assistant's own flow manager.
 
-    done = await _run_progress(flow.async_step_premium_teach)
-    assert done["type"] == FlowResultType.SHOW_PROGRESS_DONE
-    # The remote's steps are shown and listened for right after the preparation.
-    assert done["step_id"] == "premium_wait_remote"
+    The mocked stick answers at once, as when the blind answered before the
+    user clicked Next: the success page must still be shown.
+    """
+    hub_entry.runtime_data = api
+    manager = hass.config_entries.subentries
+
+    async def advance(result: Any) -> Any:
+        while result["type"] == FlowResultType.SHOW_PROGRESS:
+            await hass.async_block_till_done()
+            result = await manager.async_configure(result["flow_id"])
+        return result
+
+    result = await manager.async_init(
+        (hub_entry.entry_id, SUBENTRY_TYPE_BLIND), context={"source": "user"}
+    )
+    flow_id = result["flow_id"]
+    result = await manager.async_configure(flow_id, {"next_step_id": "premium"})
+    result = await manager.async_configure(flow_id, {CONF_MOTOR_MODEL: "21106"})
+    assert result["step_id"] == "premium_route"
+    result = await advance(
+        await manager.async_configure(flow_id, {"next_step_id": "premium_teach"})
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "premium_instructions"
     api.find_free_premium_enum.assert_awaited_once_with({"10"})
-
-    done = await _run_progress(flow.async_step_premium_wait_remote)
-    assert done["step_id"] == "premium_connect"
-    api.premium_wait_learn_signal.assert_awaited_once_with()
-    api.premium_teach.assert_not_awaited()  # nothing is sent before the remote
-
-    done = await _run_progress(flow.async_step_premium_connect)
-    assert done["step_id"] == "premium_confirm"
+    # Listening started with the pairing choice; the stick taught itself
+    # on the remote's signal, before any click.
+    await hass.async_block_till_done()
+    api.premium_wait_learn_signal.assert_awaited_once()
+    assert api.premium_wait_learn_signal.await_args.kwargs["since"] is not None
     api.premium_teach.assert_awaited_once_with("12")
 
-    done = await _run_progress(flow.async_step_premium_confirm)
-    assert done["step_id"] == "premium_name"
+    result = await advance(
+        await manager.async_configure(flow_id, {"remote_started": True})
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "premium_success"
+    # The permanence check already runs while the success page is shown.
+    await hass.async_block_till_done()
     api.premium_confirm.assert_awaited_once_with("12", MOTOR_ID)
 
-    result = await flow.async_step_premium_name({"device_name": "Flur"})
+    result = await advance(await manager.async_configure(flow_id, {}))
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "premium_name"
+    api.premium_confirm.assert_awaited_once()
+
+    result = await manager.async_configure(flow_id, {"device_name": "Flur"})
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert result["title"] == "Flur"
-    assert result["data"] == {
-        CONF_DEVICE_ID: MOTOR_ID,
-        "device_enum": "12",
-        CONF_BIDIRECTIONAL: True,
-        CONF_MOTOR_TYPE: MOTOR_TYPE_PREMIUM_TUBE,
-        CONF_MOTOR_MODEL: "21106",
-    }
-    assert result["unique_id"] == MOTOR_ID
+    created = [s for s in hub_entry.subentries.values() if s.data.get(CONF_DEVICE_ID)]
+    assert [s.data for s in created if s.title == "Flur"] == [
+        {
+            CONF_DEVICE_ID: MOTOR_ID,
+            "device_enum": "12",
+            CONF_BIDIRECTIONAL: True,
+            CONF_MOTOR_TYPE: MOTOR_TYPE_PREMIUM_TUBE,
+            CONF_MOTOR_MODEL: "21106",
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_slow_blind_is_waited_for_after_next(
+    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
+) -> None:
+    """When the blind has not answered yet, Next shows the waiting page."""
+    answer: asyncio.Future[str] = hass.loop.create_future()
+
+    async def _teach(_enum: str) -> str:
+        return await answer
+
+    api.premium_teach.side_effect = _teach
+    flow = _flow(hass, hub_entry, api)
+    flow._premium_enum = "12"
+    await flow.async_step_premium_instructions(None)
+    waiting = await flow.async_step_premium_instructions({"remote_started": True})
+    assert waiting["type"] == FlowResultType.SHOW_PROGRESS
+    assert waiting["step_id"] == "premium_connect"
+    answer.set_result(MOTOR_ID)
+    done = await _finish(flow.async_step_premium_connect, waiting)
+    assert done["step_id"] == "premium_success"
+
+
+@pytest.mark.asyncio
+async def test_instructions_need_the_toggle(
+    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
+) -> None:
+    """Without the toggle the page stays and asks to start pairing first."""
+    flow = _flow(hass, hub_entry, api)
+    flow._premium_enum = "12"
+    await _listen(flow)
+    result = await flow.async_step_premium_instructions({"remote_started": False})
+    assert result["step_id"] == "premium_instructions"
+    assert result["errors"] == {"base": "premium_remote_required"}
+    # Re-showing the page does not start a second listener.
+    api.premium_wait_learn_signal.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -377,14 +471,19 @@ async def test_missing_learn_signal_offers_a_retry(
     api.premium_wait_learn_signal.return_value = None
     flow = _flow(hass, hub_entry, api)
     flow._premium_enum = "12"
-    done = await _run_progress(flow.async_step_premium_wait_remote)
+    await _listen(flow)
+    done = await _run_progress(flow.async_step_premium_connect)
     assert done["step_id"] == "premium_failed"
     failed = await flow.async_step_premium_failed(None)
     assert failed["errors"] == {"base": "premium_no_learn_signal"}
     api.premium_teach.assert_not_awaited()
-    await flow.async_step_premium_failed({})
-    # The retry listens for the remote again right away.
+
+    retry = await flow.async_step_premium_failed({})
+    assert retry["step_id"] == "premium_instructions"
+    await flow._premium_teach_task
+    # The retry listens afresh, ignoring presses from the failed attempt.
     assert api.premium_wait_learn_signal.await_count == 2
+    assert flow._premium_listen_since is not None
 
 
 @pytest.mark.asyncio
@@ -418,18 +517,23 @@ async def test_failures_offer_a_retry(
     api.premium_confirm.return_value = confirm
     flow = _flow(hass, hub_entry, api)
     flow._premium_enum = "12"
+    await _listen(flow)
 
     done = await _run_progress(flow.async_step_premium_connect)
     if teach is not None:
-        done = await _run_progress(flow.async_step_premium_confirm)
+        assert done["step_id"] == "premium_success"
+        await flow.async_step_premium_success(None)
+        assert flow._premium_confirm_task is not None
+        await flow._premium_confirm_task
+        # Confirm already finished: Next goes straight to the result page.
+        done = await flow.async_step_premium_success({})
+        assert done["type"] == FlowResultType.FORM
     assert done["step_id"] == "premium_failed"
 
     failed = await flow.async_step_premium_failed(None)
     assert failed["errors"] == {"base": error}
-    api.premium_wait_learn_signal.assert_not_awaited()
-    await flow.async_step_premium_failed({})
-    # The retry starts over by listening for the remote's learn signal.
-    api.premium_wait_learn_signal.assert_awaited_once_with()
+    retry = await flow.async_step_premium_failed({})
+    assert retry["step_id"] == "premium_instructions"
 
 
 @pytest.mark.asyncio
@@ -440,10 +544,35 @@ async def test_connection_error_reports_offline_stick(
     api.premium_teach.side_effect = ConnectionError
     flow = _flow(hass, hub_entry, api)
     flow._premium_enum = "12"
+    with contextlib.suppress(ConnectionError):
+        await _listen(flow)
     done = await _run_progress(flow.async_step_premium_connect)
     assert done["step_id"] == "premium_failed"
     failed = await flow.async_step_premium_failed(None)
     assert failed["errors"] == {"base": "premium_stick_offline"}
+
+
+@pytest.mark.asyncio
+async def test_closing_the_dialog_stops_listening(
+    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
+) -> None:
+    """Nothing is sent after the user closed the pairing dialog."""
+
+    async def _never(**_: Any) -> None:
+        await asyncio.Event().wait()
+
+    api.premium_wait_learn_signal.side_effect = _never
+    flow = _flow(hass, hub_entry, api)
+    flow._premium_enum = "12"
+    await flow.async_step_premium_instructions(None)
+    task = flow._premium_teach_task
+    assert task is not None
+    assert not task.done()
+    flow.async_remove()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+    assert task.cancelled()
+    api.premium_teach.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -478,6 +607,7 @@ async def test_answer_from_configured_motor_aborts(
     api.premium_teach.return_value = "DEF456"
     flow = _flow(hass, hub_entry, api)
     flow._premium_enum = "12"
+    await _listen(flow)
     done = await _run_progress(flow.async_step_premium_connect)
     assert done["step_id"] == "premium_duplicate"
     result = await flow.async_step_premium_duplicate(None)

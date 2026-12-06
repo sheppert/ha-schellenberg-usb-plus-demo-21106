@@ -168,7 +168,7 @@ PREMIUM_PING_TIMEOUT = 5.0  # seconds; real replies arrive within ~1 s
 # Teach-in follows the remote: the handheld's learn pin + Stop sends "40" on
 # its channel, the motor then accepts a new sender for roughly 10 seconds.
 # Home Assistant waits for that frame and sends its own "40" right after.
-PREMIUM_REMOTE_WAIT = 120.0  # seconds to wait for the remote's learn signal
+PREMIUM_REMOTE_WAIT = 180.0  # seconds to wait for the remote's learn signal
 PREMIUM_LEARN_SIGNAL_SETTLE = 1.5  # seconds after the remote's signal before "40"
 # (the Smart Friends Box sends its "40" 1.4 s after the remote's)
 PREMIUM_LEARN_SIGNAL_RECENT = 7.0  # an earlier learn signal still counts if younger

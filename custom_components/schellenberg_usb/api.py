@@ -1232,14 +1232,15 @@ class SchellenbergUsbApi:
             self._tx_ack_future = None
 
     async def premium_wait_learn_signal(
-        self, timeout: float = PREMIUM_REMOTE_WAIT
+        self, timeout: float = PREMIUM_REMOTE_WAIT, since: float | None = None
     ) -> str | None:
         """Wait for a handheld remote's learn signal ("40").
 
-        A learn signal that arrived up to PREMIUM_LEARN_SIGNAL_RECENT seconds
-        before the call also counts: users often press the remote before they
-        click Next. Returns the remote's id, or None when no learn signal
-        arrived in time.
+        A learn signal that arrived at or after `since` (event-loop time) also
+        counts, so listening effectively starts when the user chose to pair.
+        Without `since`, one up to PREMIUM_LEARN_SIGNAL_RECENT seconds old
+        counts. Returns the remote's id, or None when no learn signal arrived
+        in time.
 
         Raises:
             ConnectionError: if the stick is not connected (it would never
@@ -1247,10 +1248,13 @@ class SchellenbergUsbApi:
         """
         if not self.is_connected:
             raise ConnectionError("Serial port not connected, cannot listen")
+        cutoff = (
+            since
+            if since is not None
+            else self.hass.loop.time() - PREMIUM_LEARN_SIGNAL_RECENT
+        )
         last = self._last_learn_signal
-        if last is not None and self.hass.loop.time() - last[0] <= (
-            PREMIUM_LEARN_SIGNAL_RECENT
-        ):
+        if last is not None and last[0] >= cutoff:
             _LOGGER.debug(
                 "Using learn signal from remote %s received just before", last[1]
             )

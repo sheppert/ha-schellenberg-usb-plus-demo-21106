@@ -1,10 +1,13 @@
 """Pairing route for premium tube motors (Funk-Rollladenmotor PREMIUM).
 
 The motor is put into learn mode with a remote it already knows (learn pin in
-the battery compartment, then Stop). The stick then sends allow-pairing (40)
-and pings the motor: only a motor that learned the stick answers, so the ping
-both identifies the motor and proves the pairing. A second ping after the
-learn mode has ended confirms the motor kept the stick.
+the battery compartment, then Stop). The stick listens for that remote's
+learn signal from the moment the user chose to pair, and right after it sends
+allow-pairing (40) and pings the motor, without waiting for a click: the
+motor accepts a new sender only for about 10 seconds, like with the Smart
+Friends Box. Only a motor that learned the stick answers, so the ping both
+identifies the motor and proves the pairing. A second ping after the learn
+mode has ended confirms the motor kept the stick.
 
 All steps live in their own namespace (step ids "premium*") and are only
 reachable from the dedicated menu entry, so the other pairing routes are
@@ -16,10 +19,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
@@ -37,6 +42,8 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+CONF_REMOTE_STARTED = "remote_started"
+
 
 class PremiumTubeSubentryFlow(ConfigSubentryFlow):
     """Subentry flow steps for premium tube motors."""
@@ -50,6 +57,19 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
         self._premium_task: asyncio.Task[Any] | None = None
         self._premium_error: str = "premium_no_answer"
         self._premium_offline: bool = False
+        # Background work that must not wait for the user's click.
+        self._premium_listen_since: float | None = None
+        self._premium_heard: bool = False
+        self._premium_teach_task: asyncio.Task[Any] | None = None
+        self._premium_confirm_task: asyncio.Task[Any] | None = None
+
+    @callback
+    def async_remove(self) -> None:
+        """Stop listening and teaching when the dialog is closed."""
+        for task in (self._premium_teach_task, self._premium_confirm_task):
+            if task is not None and not task.done():
+                task.cancel()
+        super().async_remove()
 
     # ------------------------------------------------------------------
     # Helpers
@@ -81,6 +101,65 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
         return any(
             s.data.get(CONF_DEVICE_ID) == motor_id for s in self._premium_blinds()
         )
+
+    async def _premium_listen_and_teach(
+        self, api: SchellenbergUsbApi, device_enum: str, since: float
+    ) -> str | None:
+        """Wait for the remote's learn signal, then teach the stick at once."""
+        remote_id = await api.premium_wait_learn_signal(since=since)
+        if remote_id is None:
+            return None
+        self._premium_heard = True
+        return await api.premium_teach(device_enum)
+
+    def _premium_after_teach(self) -> str:
+        """Evaluate the finished teach task and return the next step id."""
+        self._premium_teach_task = None
+        motor_id = self._premium_task_result()
+        if motor_id is None:
+            if self._premium_offline:
+                self._premium_error = "premium_stick_offline"
+            elif not self._premium_heard:
+                self._premium_error = "premium_no_learn_signal"
+            else:
+                self._premium_error = "premium_no_answer"
+            return "premium_failed"
+        if self._premium_is_configured(motor_id):
+            return "premium_duplicate"
+        self._premium_motor_id = motor_id
+        return "premium_success"
+
+    def _premium_after_confirm(self) -> str:
+        """Evaluate the finished confirm task and return the next step id."""
+        self._premium_confirm_task = None
+        if self._premium_task_result():
+            return "premium_name"
+        self._premium_error = (
+            "premium_stick_offline"
+            if self._premium_offline
+            else "premium_not_confirmed"
+        )
+        return "premium_failed"
+
+    async def _premium_continue(
+        self,
+        background: asyncio.Task[Any] | None,
+        evaluate: Callable[[], str],
+        waiting_step: Callable[[], Awaitable[SubentryFlowResult]],
+    ) -> SubentryFlowResult:
+        """Leave a form for the step after `background`.
+
+        When the background task has already finished, go to the next step
+        directly: a progress-done result here would hand the form's input to
+        that next step, which would then skip its own page.
+        """
+        if self._premium_task is None:
+            self._premium_task = background
+        if self._premium_task is None or not self._premium_task.done():
+            return await waiting_step()
+        next_step = getattr(self, f"async_step_{evaluate()}")
+        result: SubentryFlowResult = await next_step()
+        return result
 
     def _premium_task_result(self) -> Any:
         """Return the finished task's result (None on error) and clear it."""
@@ -143,11 +222,15 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
     async def async_step_premium_teach(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Prepare: find an enum that no motor knows yet."""
+        """Prepare: find an enum that no motor knows yet.
+
+        Listening for the remote's learn signal starts here already.
+        """
         if self._premium_task is None:
             api = self._premium_api()
             if api is None:
                 return self.async_abort(reason="pairing_failed")
+            self._premium_listen_since = self.hass.loop.time()
             self._premium_task = self.hass.async_create_task(
                 api.find_free_premium_enum(self._premium_used_enums()),
                 "premium_prepare",
@@ -163,7 +246,7 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
             return self.async_show_progress_done(next_step_id="premium_offline")
         if self._premium_enum is None:
             return self.async_show_progress_done(next_step_id="premium_no_enum")
-        return self.async_show_progress_done(next_step_id="premium_wait_remote")
+        return self.async_show_progress_done(next_step_id="premium_instructions")
 
     async def async_step_premium_no_enum(
         self, user_input: dict[str, Any] | None = None
@@ -177,67 +260,88 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
         """The USB stick is not connected."""
         return self.async_abort(reason="premium_stick_offline")
 
-    async def async_step_premium_wait_remote(
+    async def async_step_premium_instructions(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Show the learn-mode steps and wait for the remote's learn signal."""
-        if self._premium_task is None:
-            api = self._premium_api()
-            if api is None:
-                return self.async_abort(reason="pairing_failed")
-            self._premium_task = self.hass.async_create_task(
-                api.premium_wait_learn_signal(), "premium_wait_remote"
+        """Show the remote's steps; the stick teaches itself on the signal."""
+        api = self._premium_api()
+        if api is None or self._premium_enum is None:
+            return self.async_abort(reason="pairing_failed")
+        if self._premium_teach_task is None:
+            if self._premium_listen_since is None:
+                self._premium_listen_since = self.hass.loop.time()
+            self._premium_heard = False
+            self._premium_teach_task = self.hass.async_create_task(
+                self._premium_listen_and_teach(
+                    api, self._premium_enum, self._premium_listen_since
+                ),
+                "premium_listen_and_teach",
             )
-        if not self._premium_task.done():
-            return self.async_show_progress(
-                step_id="premium_wait_remote",
-                progress_action="premium_wait_remote",
-                progress_task=self._premium_task,
-            )
-        remote_id = self._premium_task_result()
-        if remote_id is None:
-            self._premium_error = (
-                "premium_stick_offline"
-                if self._premium_offline
-                else "premium_no_learn_signal"
-            )
-            return self.async_show_progress_done(next_step_id="premium_failed")
-        return self.async_show_progress_done(next_step_id="premium_connect")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get(CONF_REMOTE_STARTED):
+                return await self._premium_continue(
+                    self._premium_teach_task,
+                    self._premium_after_teach,
+                    self.async_step_premium_connect,
+                )
+            errors["base"] = "premium_remote_required"
+        return self.async_show_form(
+            step_id="premium_instructions",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_REMOTE_STARTED, default=False
+                    ): selector.BooleanSelector(),
+                }
+            ),
+            errors=errors,
+        )
 
     async def async_step_premium_connect(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Send allow-pairing and wait for the motor to answer the ping."""
+        """Wait for the background teach: learn signal, 40, motor answer."""
         if self._premium_task is None:
-            api = self._premium_api()
-            if api is None or self._premium_enum is None:
+            if self._premium_teach_task is None:
                 return self.async_abort(reason="pairing_failed")
-            self._premium_task = self.hass.async_create_task(
-                api.premium_teach(self._premium_enum), "premium_connect"
-            )
+            self._premium_task = self._premium_teach_task
         if not self._premium_task.done():
             return self.async_show_progress(
                 step_id="premium_connect",
                 progress_action="premium_connect",
                 progress_task=self._premium_task,
             )
-        motor_id = self._premium_task_result()
-        if motor_id is None:
-            self._premium_error = (
-                "premium_stick_offline"
-                if self._premium_offline
-                else "premium_no_answer"
+        return self.async_show_progress_done(next_step_id=self._premium_after_teach())
+
+    async def async_step_premium_success(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Tell the user it worked; the permanence check already runs."""
+        api = self._premium_api()
+        if api is None or self._premium_enum is None or not self._premium_motor_id:
+            return self.async_abort(reason="pairing_failed")
+        if self._premium_confirm_task is None:
+            self._premium_confirm_task = self.hass.async_create_task(
+                api.premium_confirm(self._premium_enum, self._premium_motor_id),
+                "premium_confirm",
             )
-            return self.async_show_progress_done(next_step_id="premium_failed")
-        if self._premium_is_configured(motor_id):
-            return self.async_show_progress_done(next_step_id="premium_duplicate")
-        self._premium_motor_id = motor_id
-        return self.async_show_progress_done(next_step_id="premium_confirm")
+        if user_input is not None:
+            return await self._premium_continue(
+                self._premium_confirm_task,
+                self._premium_after_confirm,
+                self.async_step_premium_confirm,
+            )
+        return self.async_show_form(
+            step_id="premium_success", data_schema=vol.Schema({})
+        )
 
     async def async_step_premium_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Wait for the learn mode to end and ping again."""
+        if self._premium_task is None and self._premium_confirm_task is not None:
+            self._premium_task = self._premium_confirm_task
         if self._premium_task is None:
             api = self._premium_api()
             if api is None or self._premium_enum is None or not self._premium_motor_id:
@@ -252,21 +356,16 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
                 progress_action="premium_confirm",
                 progress_task=self._premium_task,
             )
-        if not self._premium_task_result():
-            self._premium_error = (
-                "premium_stick_offline"
-                if self._premium_offline
-                else "premium_not_confirmed"
-            )
-            return self.async_show_progress_done(next_step_id="premium_failed")
-        return self.async_show_progress_done(next_step_id="premium_name")
+        return self.async_show_progress_done(next_step_id=self._premium_after_confirm())
 
     async def async_step_premium_failed(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Explain the failure in plain words and offer a retry."""
         if user_input is not None:
-            return await self.async_step_premium_wait_remote()
+            self._premium_listen_since = self.hass.loop.time()
+            self._premium_teach_task = None
+            return await self.async_step_premium_instructions()
         return self.async_show_form(
             step_id="premium_failed",
             data_schema=vol.Schema({}),
