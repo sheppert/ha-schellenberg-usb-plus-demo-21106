@@ -270,7 +270,8 @@
         "premium_remote_required": "This option only works with a handheld remote the blind is already paired with. Please put the blind into learn mode first, then tick the box.",
         "premium_no_answer": "The blind did not answer. Check that the right channel was selected and that the blind is in learn mode (learn pin, then Stop).",
         "premium_not_confirmed": "The blind answered at first, but the connection could not be confirmed permanently.",
-        "premium_adopt_no_answer": "No blind answered on this address. Check the transmit address or pair the blind again."
+        "premium_adopt_no_answer": "No blind answered on this address. Check the transmit address or pair the blind again.",
+        "premium_stick_offline": "The USB stick is not connected right now, so nothing was sent to the blind. Check the stick's connection status, wait until it is connected again, then try again."
       },
       "abort": {
         "pairing_timeout": "No device responded within 2 minutes. Please try again.",
@@ -282,7 +283,8 @@
         "premium_no_enum": "No free transmit address is left, or the USB stick did not respond.",
         "premium_reachable": "{device_name} answered. The connection works ✓",
         "premium_unreachable": "{device_name} did not answer. Check that the USB stick is in radio range and the blind has power. If it still does not answer, remove the blind and pair it again.",
-        "premium_wrong_motor": "A different blind answered on the transmit address of {device_name}. Please remove {device_name} and pair it again."
+        "premium_wrong_motor": "A different blind answered on the transmit address of {device_name}. Please remove {device_name} and pair it again.",
+        "premium_stick_offline": "The USB stick is not connected right now, so nothing was sent to the blind. Check the stick's connection status, wait until it is connected again, then try again."
       },
       "progress": {
         "premium_prepare": "One moment, the setup is being prepared…",

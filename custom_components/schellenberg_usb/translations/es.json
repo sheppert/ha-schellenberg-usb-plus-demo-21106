@@ -270,7 +270,8 @@
         "premium_remote_required": "Esta opción solo funciona con un mando a distancia con el que la persiana ya esté emparejada. Ponga primero la persiana en modo de aprendizaje y después marque la casilla.",
         "premium_no_answer": "La persiana no ha respondido. Compruebe que se eligió el canal correcto y que la persiana está en modo de aprendizaje (pin de aprendizaje y después Stop).",
         "premium_not_confirmed": "La persiana respondió al principio, pero no se pudo confirmar la conexión de forma permanente.",
-        "premium_adopt_no_answer": "Ninguna persiana ha respondido en esta dirección. Compruebe la dirección de envío o vuelva a emparejar la persiana."
+        "premium_adopt_no_answer": "Ninguna persiana ha respondido en esta dirección. Compruebe la dirección de envío o vuelva a emparejar la persiana.",
+        "premium_stick_offline": "El stick USB no está conectado en este momento, por lo que no se ha enviado nada a la persiana. Compruebe el estado de conexión del stick, espere a que vuelva a estar conectado e inténtelo de nuevo."
       },
       "abort": {
         "pairing_timeout": "Ningún dispositivo respondió en 2 minutos. Por favor, inténtelo de nuevo.",
@@ -282,7 +283,8 @@
         "premium_no_enum": "No queda ninguna dirección de envío libre o el stick USB no ha respondido.",
         "premium_reachable": "{device_name} ha respondido. La conexión funciona ✓",
         "premium_unreachable": "{device_name} no ha respondido. Compruebe que el stick USB está al alcance de radio y que la persiana tiene corriente. Si sigue sin responder, elimine la persiana y vuelva a emparejarla.",
-        "premium_wrong_motor": "En la dirección de envío de {device_name} ha respondido otra persiana. Elimine {device_name} y vuelva a emparejarla."
+        "premium_wrong_motor": "En la dirección de envío de {device_name} ha respondido otra persiana. Elimine {device_name} y vuelva a emparejarla.",
+        "premium_stick_offline": "El stick USB no está conectado en este momento, por lo que no se ha enviado nada a la persiana. Compruebe el estado de conexión del stick, espere a que vuelva a estar conectado e inténtelo de nuevo."
       },
       "progress": {
         "premium_prepare": "Un momento, se está preparando la configuración…",

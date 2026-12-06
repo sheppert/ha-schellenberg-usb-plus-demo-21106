@@ -270,7 +270,8 @@
         "premium_remote_required": "Dieser Weg funktioniert nur mit einem Handsender, an den der Rollladen bereits angelernt ist. Bitte versetzen Sie den Rollladen zuerst in den Lernmodus und setzen Sie dann den Haken.",
         "premium_no_answer": "Der Rollladen hat nicht geantwortet. Prüfen Sie, ob der richtige Kanal gewählt war und der Rollladen im Lernmodus ist (Anlernpin, dann Stop).",
         "premium_not_confirmed": "Der Rollladen hat zuerst geantwortet, die Verbindung konnte aber nicht dauerhaft bestätigt werden.",
-        "premium_adopt_no_answer": "Auf dieser Adresse hat kein Rollladen geantwortet. Prüfen Sie die Sendeadresse oder lernen Sie den Rollladen neu an."
+        "premium_adopt_no_answer": "Auf dieser Adresse hat kein Rollladen geantwortet. Prüfen Sie die Sendeadresse oder lernen Sie den Rollladen neu an.",
+        "premium_stick_offline": "Der USB-Stick ist gerade nicht verbunden, deshalb wurde nichts an den Rollladen gesendet. Prüfen Sie den Verbindungsstatus des Sticks, warten Sie, bis er wieder verbunden ist, und versuchen Sie es dann erneut."
       },
       "abort": {
         "pairing_timeout": "Kein Gerät hat innerhalb von 2 Minuten geantwortet. Bitte versuchen Sie es erneut.",
@@ -282,7 +283,8 @@
         "premium_no_enum": "Es ist keine freie Sendeadresse mehr übrig, oder der USB-Stick hat nicht reagiert.",
         "premium_reachable": "{device_name} hat geantwortet. Die Verbindung funktioniert ✓",
         "premium_unreachable": "{device_name} hat nicht geantwortet. Prüfen Sie, ob der USB-Stick in Funkreichweite ist und der Rollladen Strom hat. Antwortet er weiterhin nicht, entfernen Sie den Rollladen und lernen Sie ihn neu an.",
-        "premium_wrong_motor": "Auf der Sendeadresse von {device_name} hat ein anderer Rollladen geantwortet. Bitte entfernen Sie {device_name} und lernen Sie ihn neu an."
+        "premium_wrong_motor": "Auf der Sendeadresse von {device_name} hat ein anderer Rollladen geantwortet. Bitte entfernen Sie {device_name} und lernen Sie ihn neu an.",
+        "premium_stick_offline": "Der USB-Stick ist gerade nicht verbunden, deshalb wurde nichts an den Rollladen gesendet. Prüfen Sie den Verbindungsstatus des Sticks, warten Sie, bis er wieder verbunden ist, und versuchen Sie es dann erneut."
       },
       "progress": {
         "premium_prepare": "Einen Moment, die Einrichtung wird vorbereitet …",

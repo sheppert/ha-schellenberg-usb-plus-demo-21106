@@ -30,6 +30,16 @@ from custom_components.schellenberg_usb.const import (
 
 MOTOR_ID = "ABC123"
 
+
+def _connected_api(hass: HomeAssistant) -> SchellenbergUsbApi:
+    """Return an API that behaves as if the stick were connected."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api._transport = MagicMock()
+    api._transport.is_closing.return_value = False
+    api._is_connected = True
+    return api
+
+
 # ---------------------------------------------------------------------------
 # API: enum search, teach, confirm
 # ---------------------------------------------------------------------------
@@ -40,7 +50,7 @@ async def test_find_free_enum_skips_used_remote_and_known_enums(
     hass: HomeAssistant,
 ) -> None:
     """Skip registered/excluded enums, x1 enums and enums a motor answers on."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.register_entity("DEF456", "10")
     answers = {"12": "OLD999"}  # enum 12 still known to a removed motor
     api.ping_device = AsyncMock(side_effect=lambda e: answers.get(e))  # type: ignore[method-assign]
@@ -55,7 +65,7 @@ async def test_find_free_enum_skips_used_remote_and_known_enums(
 @pytest.mark.asyncio
 async def test_premium_teach_sends_allow_then_pings(hass: HomeAssistant) -> None:
     """Teach sends 40 once and pings until the motor answers."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.allow_pairing_on_device = AsyncMock()  # type: ignore[method-assign]
     api.ping_device = AsyncMock(side_effect=[None, MOTOR_ID])  # type: ignore[method-assign]
 
@@ -67,7 +77,7 @@ async def test_premium_teach_sends_allow_then_pings(hass: HomeAssistant) -> None
 @pytest.mark.asyncio
 async def test_premium_teach_gives_up_without_answer(hass: HomeAssistant) -> None:
     """Teach returns None after all ping attempts stay unanswered."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.allow_pairing_on_device = AsyncMock()  # type: ignore[method-assign]
     api.ping_device = AsyncMock(return_value=None)  # type: ignore[method-assign]
 
@@ -84,7 +94,7 @@ async def test_premium_confirm_pings_after_quiet_period(
     hass: HomeAssistant, ping_results: list[str | None], expected: bool
 ) -> None:
     """Confirm succeeds only when the same motor answers after learn mode."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.ping_device = AsyncMock(side_effect=ping_results)  # type: ignore[method-assign]
 
     result = await api.premium_confirm("12", MOTOR_ID, quiet=0.01, max_wait=0.5)
@@ -97,7 +107,7 @@ async def test_premium_confirm_waits_while_motor_is_in_learn_mode(
     hass: HomeAssistant,
 ) -> None:
     """Status frames during learn mode delay the confirmation ping."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.ping_device = AsyncMock(return_value=MOTOR_ID)  # type: ignore[method-assign]
 
     async def learn_mode_chatter() -> None:
@@ -306,15 +316,41 @@ async def test_failures_offer_a_retry(
 
 
 @pytest.mark.asyncio
-async def test_connection_error_counts_as_no_answer(
+async def test_connection_error_reports_offline_stick(
     hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
 ) -> None:
-    """A serial error during teach ends in the retry form, not a crash."""
+    """A serial error during teach ends in the retry form naming the stick."""
     api.premium_teach.side_effect = ConnectionError
     flow = _flow(hass, hub_entry, api)
     flow._premium_enum = "12"
     done = await _run_progress(flow.async_step_premium_connect)
     assert done["step_id"] == "premium_failed"
+    failed = await flow.async_step_premium_failed(None)
+    assert failed["errors"] == {"base": "premium_stick_offline"}
+
+
+@pytest.mark.asyncio
+async def test_offline_stick_during_prepare_aborts_with_offline_reason(
+    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
+) -> None:
+    """An offline stick must not be reported as "no free address"."""
+    api.find_free_premium_enum.side_effect = ConnectionError
+    flow = _flow(hass, hub_entry, api)
+    done = await _run_progress(flow.async_step_premium_teach)
+    assert done["step_id"] == "premium_offline"
+    result = await flow.async_step_premium_offline(None)
+    assert result["reason"] == "premium_stick_offline"
+
+
+@pytest.mark.asyncio
+async def test_adopt_with_offline_stick_says_so(
+    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
+) -> None:
+    """Live bug: a dropped ping showed "no blind answered" instead of offline."""
+    api.ping_device.side_effect = ConnectionError
+    flow = _flow(hass, hub_entry, api)
+    result = await flow.async_step_premium_adopt({"device_enum": "12"})
+    assert result["errors"] == {"base": "premium_stick_offline"}
 
 
 @pytest.mark.asyncio
@@ -475,6 +511,18 @@ async def test_connection_check_reports_plain_result(
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == reason
     assert result["description_placeholders"] == {"device_name": "Flur"}
+
+
+@pytest.mark.asyncio
+async def test_connection_check_with_offline_stick(
+    hass: HomeAssistant, api: MagicMock
+) -> None:
+    """The check blames the offline stick, not the blind."""
+    api.ping_device.side_effect = ConnectionError
+    flow = _reconfigure_flow(hass, api, MOTOR_TYPE_PREMIUM_TUBE)
+    await _run_progress(flow.async_step_premium_check)
+    result = await flow.async_step_premium_check_result(None)
+    assert result["reason"] == "premium_stick_offline"
 
 
 @pytest.mark.asyncio

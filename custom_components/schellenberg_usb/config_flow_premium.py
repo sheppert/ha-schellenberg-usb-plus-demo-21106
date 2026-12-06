@@ -51,6 +51,7 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
         self._premium_motor_id: str | None = None
         self._premium_task: asyncio.Task[Any] | None = None
         self._premium_error: str = "premium_no_answer"
+        self._premium_offline: bool = False
 
     # ------------------------------------------------------------------
     # Helpers
@@ -89,9 +90,14 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
         self._premium_task = None
         if task is None:
             return None
+        self._premium_offline = False
         try:
             return task.result()
-        except (ConnectionError, OSError, TimeoutError):
+        except (ConnectionError, OSError) as err:
+            _LOGGER.warning("Premium pairing step failed: USB stick offline (%s)", err)
+            self._premium_offline = True
+            return None
+        except TimeoutError:
             _LOGGER.warning("Premium pairing step failed", exc_info=True)
             return None
 
@@ -155,6 +161,8 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
                 progress_task=self._premium_task,
             )
         self._premium_enum = self._premium_task_result()
+        if self._premium_offline:
+            return self.async_show_progress_done(next_step_id="premium_offline")
         if self._premium_enum is None:
             return self.async_show_progress_done(next_step_id="premium_no_enum")
         return self.async_show_progress_done(next_step_id="premium_instructions")
@@ -164,6 +172,12 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """No free enum left (or the stick did not respond)."""
         return self.async_abort(reason="premium_no_enum")
+
+    async def async_step_premium_offline(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """The USB stick is not connected."""
+        return self.async_abort(reason="premium_stick_offline")
 
     async def async_step_premium_instructions(
         self, user_input: dict[str, Any] | None = None
@@ -205,7 +219,11 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
             )
         motor_id = self._premium_task_result()
         if motor_id is None:
-            self._premium_error = "premium_no_answer"
+            self._premium_error = (
+                "premium_stick_offline"
+                if self._premium_offline
+                else "premium_no_answer"
+            )
             return self.async_show_progress_done(next_step_id="premium_failed")
         if self._premium_is_configured(motor_id):
             return self.async_show_progress_done(next_step_id="premium_duplicate")
@@ -231,7 +249,11 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
                 progress_task=self._premium_task,
             )
         if not self._premium_task_result():
-            self._premium_error = "premium_not_confirmed"
+            self._premium_error = (
+                "premium_stick_offline"
+                if self._premium_offline
+                else "premium_not_confirmed"
+            )
             return self.async_show_progress_done(next_step_id="premium_failed")
         return self.async_show_progress_done(next_step_id="premium_name")
 
@@ -272,15 +294,20 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
             elif api is None:
                 errors["base"] = "hub_not_loaded"
             else:
-                motor_id = await api.ping_device(device_enum)
-                if motor_id is None:
-                    errors["base"] = "premium_adopt_no_answer"
-                elif self._premium_is_configured(motor_id):
-                    return self.async_abort(reason="premium_already_configured")
+                try:
+                    motor_id = await api.ping_device(device_enum)
+                except (ConnectionError, OSError) as err:
+                    _LOGGER.warning("Adopt ping not sent: USB stick offline (%s)", err)
+                    errors["base"] = "premium_stick_offline"
                 else:
-                    self._premium_enum = device_enum
-                    self._premium_motor_id = motor_id
-                    return await self.async_step_premium_name()
+                    if motor_id is None:
+                        errors["base"] = "premium_adopt_no_answer"
+                    elif self._premium_is_configured(motor_id):
+                        return self.async_abort(reason="premium_already_configured")
+                    else:
+                        self._premium_enum = device_enum
+                        self._premium_motor_id = motor_id
+                        return await self.async_step_premium_name()
         return self.async_show_form(
             step_id="premium_adopt",
             data_schema=vol.Schema(
@@ -314,7 +341,9 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
                 description_placeholders={"device_name": subentry.title or ""},
             )
         motor_id = self._premium_task_result()
-        if motor_id is None:
+        if self._premium_offline:
+            self._premium_error = "premium_stick_offline"
+        elif motor_id is None:
             self._premium_error = "premium_unreachable"
         elif motor_id != subentry.data.get(CONF_DEVICE_ID):
             self._premium_error = "premium_wrong_motor"

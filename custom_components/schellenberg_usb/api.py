@@ -1121,7 +1121,17 @@ class SchellenbergUsbApi:
 
         Only a motor that has learned the stick on this enum replies. Returns
         the replying motor's device id, or None when nobody answered in time.
+
+        Raises:
+            ConnectionError: if the stick is not connected. A ping that was
+                never sent must not look like "no motor on this enum".
         """
+        if (
+            not self.is_connected
+            or self._transport is None
+            or self._transport.is_closing()
+        ):
+            raise ConnectionError("Serial port not connected, ping not sent")
         device_enum = device_enum.upper()
         async with self._ping_lock:
             future: asyncio.Future[str] = asyncio.get_running_loop().create_future()

@@ -270,7 +270,8 @@
         "premium_remote_required": "Cette option ne fonctionne qu'avec une télécommande à laquelle le volet est déjà appairé. Mettez d'abord le volet en mode apprentissage, puis cochez la case.",
         "premium_no_answer": "Le volet n'a pas répondu. Vérifiez que le bon canal a été sélectionné et que le volet est en mode apprentissage (broche d'apprentissage, puis Stop).",
         "premium_not_confirmed": "Le volet a d'abord répondu, mais la connexion n'a pas pu être confirmée durablement.",
-        "premium_adopt_no_answer": "Aucun volet n'a répondu sur cette adresse. Vérifiez l'adresse d'émission ou appairez à nouveau le volet."
+        "premium_adopt_no_answer": "Aucun volet n'a répondu sur cette adresse. Vérifiez l'adresse d'émission ou appairez à nouveau le volet.",
+        "premium_stick_offline": "La clé USB n'est pas connectée pour le moment, rien n'a donc été envoyé au volet. Vérifiez l'état de connexion de la clé, attendez qu'elle soit reconnectée, puis réessayez."
       },
       "abort": {
         "pairing_timeout": "Aucun appareil n'a répondu dans les 2 minutes. Veuillez réessayer.",
@@ -282,7 +283,8 @@
         "premium_no_enum": "Il ne reste aucune adresse d'émission libre, ou la clé USB n'a pas répondu.",
         "premium_reachable": "{device_name} a répondu. La connexion fonctionne ✓",
         "premium_unreachable": "{device_name} n'a pas répondu. Vérifiez que la clé USB est à portée radio et que le volet est alimenté. S'il ne répond toujours pas, supprimez le volet et appairez-le à nouveau.",
-        "premium_wrong_motor": "Un autre volet a répondu sur l'adresse d'émission de {device_name}. Veuillez supprimer {device_name} et l'appairer à nouveau."
+        "premium_wrong_motor": "Un autre volet a répondu sur l'adresse d'émission de {device_name}. Veuillez supprimer {device_name} et l'appairer à nouveau.",
+        "premium_stick_offline": "La clé USB n'est pas connectée pour le moment, rien n'a donc été envoyé au volet. Vérifiez l'état de connexion de la clé, attendez qu'elle soit reconnectée, puis réessayez."
       },
       "progress": {
         "premium_prepare": "Un instant, la configuration est en cours de préparation…",
