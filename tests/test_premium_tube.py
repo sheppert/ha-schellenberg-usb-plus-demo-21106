@@ -212,3 +212,41 @@ async def test_cover_registers_premium_marker_only_for_premium(
     ):
         await cover.async_added_to_hass()
     assert api.register_premium_device.called is registered
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("motor_type", "position", "is_closed"),
+    [(MOTOR_TYPE_PREMIUM_TUBE, None, None), (None, 0, True)],
+)
+async def test_new_premium_blind_starts_with_unknown_position(
+    hass: HomeAssistant,
+    motor_type: str | None,
+    position: int | None,
+    is_closed: bool | None,
+) -> None:
+    """A new premium blind is not assumed closed; other motors keep the old default.
+
+    Live test: an open blind showed as closed, so HA only offered "open".
+    """
+    api = MagicMock(spec=SchellenbergUsbApi)
+    api.hass = hass
+    data: dict[str, Any] = {CONF_BIDIRECTIONAL: True}
+    if motor_type is not None:
+        data[CONF_MOTOR_TYPE] = motor_type
+    cover = SchellenbergCover(
+        api=api,
+        device_id=MOTOR_ID,
+        device_enum="10",
+        device_name="Test Cover",
+        device_data=data,
+    )
+    cover.hass = hass
+    with (
+        patch.object(cover, "async_get_last_state", return_value=None),
+        patch("custom_components.schellenberg_usb.cover.async_dispatcher_connect"),
+        patch.object(cover, "async_write_ha_state"),
+    ):
+        await cover.async_added_to_hass()
+    assert cover.current_cover_position == position
+    assert cover.is_closed is is_closed

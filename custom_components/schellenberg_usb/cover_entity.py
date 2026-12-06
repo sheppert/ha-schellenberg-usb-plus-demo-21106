@@ -287,6 +287,18 @@ class SchellenbergCover(CoverEntity, RestoreEntity):
                     self._attr_name,
                     self._attr_current_cover_position,
                 )
+            elif self._motor_type == MOTOR_TYPE_PREMIUM_TUBE:
+                # Premium tube motors: keep the position unknown until the
+                # first status frame. Guessing "closed" greys out the close
+                # button on a blind that is actually open; with an unknown
+                # position both buttons stay usable and the first move sets
+                # the start point (unknown + up → 0, unknown + down → 100).
+                _LOGGER.debug(
+                    "No previous state for premium blind %s (%s);"
+                    " position stays unknown until the first move",
+                    self._attr_name,
+                    self._device_id,
+                )
             elif self._is_bidirectional:
                 # Bidirectional: default to 0 (closed) — existing behavior.
                 self._attr_current_cover_position = 0
