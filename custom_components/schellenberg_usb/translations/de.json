@@ -151,7 +151,8 @@
             "calibrate": "Fahrzeit kalibrieren",
             "bind_remote": "Fernbedienung anlernen",
             "change_remote": "Fernbedienung wechseln",
-            "remove_remote": "Fernbedienung entfernen"
+            "remove_remote": "Fernbedienung entfernen",
+            "premium_check": "Verbindung prüfen"
           }
         },
         "listen_first": {
@@ -242,6 +243,10 @@
           "data": {
             "device_name": "Name"
           }
+        },
+        "premium_check": {
+          "title": "Verbindung wird geprüft",
+          "description": "Home Assistant prüft, ob {device_name} antwortet. Das dauert einige Sekunden …"
         }
       },
       "error": {
@@ -274,12 +279,16 @@
         "timed_cal_incomplete": "Die Kalibrierung ist unvollständig -- die Öffnungs- und Schließzeiten wurden nicht beide gemessen. Bitte starten Sie die Kalibrierung neu.",
         "reconfigure_successful": "Konfiguration erfolgreich gespeichert",
         "premium_already_configured": "Dieser Rollladen ist in Home Assistant bereits eingerichtet.",
-        "premium_no_enum": "Es ist keine freie Sendeadresse mehr übrig, oder der USB-Stick hat nicht reagiert."
+        "premium_no_enum": "Es ist keine freie Sendeadresse mehr übrig, oder der USB-Stick hat nicht reagiert.",
+        "premium_reachable": "{device_name} hat geantwortet. Die Verbindung funktioniert ✓",
+        "premium_unreachable": "{device_name} hat nicht geantwortet. Prüfen Sie, ob der USB-Stick in Funkreichweite ist und der Rollladen Strom hat. Antwortet er weiterhin nicht, entfernen Sie den Rollladen und lernen Sie ihn neu an.",
+        "premium_wrong_motor": "Auf der Sendeadresse von {device_name} hat ein anderer Rollladen geantwortet. Bitte entfernen Sie {device_name} und lernen Sie ihn neu an."
       },
       "progress": {
         "premium_prepare": "Einen Moment, die Einrichtung wird vorbereitet …",
         "premium_connect": "Home Assistant verbindet sich mit dem Rollladen …",
-        "premium_confirm": "Es wird geprüft, ob die Verbindung dauerhaft gespeichert ist. Das dauert bis zu eineinhalb Minuten …"
+        "premium_confirm": "Es wird geprüft, ob die Verbindung dauerhaft gespeichert ist. Das dauert bis zu eineinhalb Minuten …",
+        "premium_check": "Es wird geprüft, ob {device_name} antwortet …"
       }
     }
   },

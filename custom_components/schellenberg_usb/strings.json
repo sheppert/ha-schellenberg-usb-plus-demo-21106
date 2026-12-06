@@ -151,7 +151,8 @@
             "calibrate": "Calibrate travel time",
             "bind_remote": "Bind a remote",
             "change_remote": "Change remote",
-            "remove_remote": "Remove remote"
+            "remove_remote": "Remove remote",
+            "premium_check": "Check connection"
           }
         },
         "listen_first": {
@@ -242,6 +243,10 @@
           "data": {
             "device_name": "Name"
           }
+        },
+        "premium_check": {
+          "title": "Checking connection",
+          "description": "Home Assistant checks whether {device_name} answers. This takes a few seconds…"
         }
       },
       "error": {
@@ -274,12 +279,16 @@
         "timed_cal_incomplete": "Calibration is incomplete — the open and close times were not both measured. Please start the calibration again.",
         "reconfigure_successful": "Configuration saved successfully",
         "premium_already_configured": "This blind is already set up in Home Assistant.",
-        "premium_no_enum": "No free transmit address is left, or the USB stick did not respond."
+        "premium_no_enum": "No free transmit address is left, or the USB stick did not respond.",
+        "premium_reachable": "{device_name} answered. The connection works ✓",
+        "premium_unreachable": "{device_name} did not answer. Check that the USB stick is in radio range and the blind has power. If it still does not answer, remove the blind and pair it again.",
+        "premium_wrong_motor": "A different blind answered on the transmit address of {device_name}. Please remove {device_name} and pair it again."
       },
       "progress": {
         "premium_prepare": "One moment, the setup is being prepared…",
         "premium_connect": "Home Assistant is connecting to the blind…",
-        "premium_confirm": "Checking that the connection is stored permanently. This takes up to a minute and a half…"
+        "premium_confirm": "Checking that the connection is stored permanently. This takes up to a minute and a half…",
+        "premium_check": "Checking whether {device_name} answers…"
       }
     }
   },

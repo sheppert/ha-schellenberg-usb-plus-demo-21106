@@ -290,6 +290,50 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
         )
 
     # ------------------------------------------------------------------
+    # Reconfigure: connection check
+    # ------------------------------------------------------------------
+
+    async def async_step_premium_check(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ping the motor of this blind and report the result in plain words."""
+        subentry = self._get_reconfigure_subentry()
+        if self._premium_task is None:
+            api = self._premium_api()
+            device_enum = subentry.data.get("device_enum")
+            if api is None or not device_enum:
+                return self.async_abort(reason="premium_unreachable")
+            self._premium_task = self.hass.async_create_task(
+                api.ping_device(str(device_enum)), "premium_check"
+            )
+        if not self._premium_task.done():
+            return self.async_show_progress(
+                step_id="premium_check",
+                progress_action="premium_check",
+                progress_task=self._premium_task,
+                description_placeholders={"device_name": subentry.title or ""},
+            )
+        motor_id = self._premium_task_result()
+        if motor_id is None:
+            self._premium_error = "premium_unreachable"
+        elif motor_id != subentry.data.get(CONF_DEVICE_ID):
+            self._premium_error = "premium_wrong_motor"
+        else:
+            self._premium_error = "premium_reachable"
+        return self.async_show_progress_done(next_step_id="premium_check_result")
+
+    async def async_step_premium_check_result(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """End the check with the result message."""
+        return self.async_abort(
+            reason=self._premium_error,
+            description_placeholders={
+                "device_name": self._get_reconfigure_subentry().title or ""
+            },
+        )
+
+    # ------------------------------------------------------------------
     # Finish
     # ------------------------------------------------------------------
 

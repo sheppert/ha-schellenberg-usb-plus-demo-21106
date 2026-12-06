@@ -389,3 +389,97 @@ async def test_adopt_of_configured_motor_aborts(
     flow = _flow(hass, hub_entry, api)
     result = await flow.async_step_premium_adopt({"device_enum": "12"})
     assert result["reason"] == "premium_already_configured"
+
+
+# ---------------------------------------------------------------------------
+# Reconfigure: menu and connection check
+# ---------------------------------------------------------------------------
+
+
+def _reconfigure_flow(
+    hass: HomeAssistant, api: MagicMock | None, motor_type: str | None
+) -> SchellenbergPairingSubentryFlow:
+    """Return a reconfigure flow for a single blind (premium or not)."""
+    data: dict[str, Any] = {CONF_DEVICE_ID: MOTOR_ID, "device_enum": "12"}
+    if motor_type is not None:
+        data[CONF_MOTOR_TYPE] = motor_type
+    entry = ConfigEntry(
+        version=1,
+        domain=DOMAIN,
+        title="Schellenberg USB",
+        data={CONF_SERIAL_PORT: "/dev/ttyUSB0"},
+        options={},
+        entry_id="test_premium_reconfigure_entry",
+        state=ConfigEntryState.NOT_LOADED,
+        minor_version=1,
+        source="test",
+        unique_id=None,
+        discovery_keys=MappingProxyType({}),
+        subentries_data=[
+            {
+                "data": data,
+                "subentry_type": SUBENTRY_TYPE_BLIND,
+                "title": "Flur",
+                "unique_id": MOTOR_ID,
+            }
+        ],
+    )
+    hass.config_entries._entries[entry.entry_id] = entry
+    entry.runtime_data = api
+    flow = SchellenbergPairingSubentryFlow()
+    flow.hass = hass
+    flow.handler = (entry.entry_id, SUBENTRY_TYPE_BLIND)
+    flow.context = {
+        "source": "reconfigure",
+        "subentry_id": next(iter(entry.subentries)),
+    }
+    return flow
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("motor_type", "options"),
+    [
+        (MOTOR_TYPE_PREMIUM_TUBE, ["calibrate", "premium_check"]),
+        (None, ["calibrate", "bind_remote"]),
+    ],
+)
+async def test_reconfigure_menu_per_motor_type(
+    hass: HomeAssistant, api: MagicMock, motor_type: str | None, options: list[str]
+) -> None:
+    """Premium blinds get the connection check; others keep remote binding."""
+    flow = _reconfigure_flow(hass, api, motor_type)
+    result = await flow.async_step_reconfigure(None)
+    assert result["menu_options"] == options
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ping", "reason"),
+    [
+        (MOTOR_ID, "premium_reachable"),
+        (None, "premium_unreachable"),
+        ("OTHER1", "premium_wrong_motor"),
+    ],
+)
+async def test_connection_check_reports_plain_result(
+    hass: HomeAssistant, api: MagicMock, ping: str | None, reason: str
+) -> None:
+    """The check pings the blind's enum and ends with a plain message."""
+    api.ping_device.return_value = ping
+    flow = _reconfigure_flow(hass, api, MOTOR_TYPE_PREMIUM_TUBE)
+    done = await _run_progress(flow.async_step_premium_check)
+    assert done["step_id"] == "premium_check_result"
+    api.ping_device.assert_awaited_once_with("12")
+    result = await flow.async_step_premium_check_result(None)
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == reason
+    assert result["description_placeholders"] == {"device_name": "Flur"}
+
+
+@pytest.mark.asyncio
+async def test_connection_check_without_hub(hass: HomeAssistant) -> None:
+    """Without a loaded hub the check reports the blind as unreachable."""
+    flow = _reconfigure_flow(hass, None, MOTOR_TYPE_PREMIUM_TUBE)
+    result = await flow.async_step_premium_check(None)
+    assert result["reason"] == "premium_unreachable"

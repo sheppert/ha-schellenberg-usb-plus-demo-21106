@@ -151,7 +151,8 @@
             "calibrate": "Calibrar tiempo de recorrido",
             "bind_remote": "Vincular mando",
             "change_remote": "Cambiar mando",
-            "remove_remote": "Eliminar mando"
+            "remove_remote": "Eliminar mando",
+            "premium_check": "Comprobar conexión"
           }
         },
         "listen_first": {
@@ -242,6 +243,10 @@
           "data": {
             "device_name": "Nombre"
           }
+        },
+        "premium_check": {
+          "title": "Comprobando la conexión",
+          "description": "Home Assistant comprueba si {device_name} responde. Tarda unos segundos…"
         }
       },
       "error": {
@@ -274,12 +279,16 @@
         "timed_cal_incomplete": "La calibración está incompleta -- los tiempos de apertura y cierre no se midieron ambos. Por favor, inicie la calibración de nuevo.",
         "reconfigure_successful": "Configuración guardada correctamente",
         "premium_already_configured": "Esta persiana ya está configurada en Home Assistant.",
-        "premium_no_enum": "No queda ninguna dirección de envío libre o el stick USB no ha respondido."
+        "premium_no_enum": "No queda ninguna dirección de envío libre o el stick USB no ha respondido.",
+        "premium_reachable": "{device_name} ha respondido. La conexión funciona ✓",
+        "premium_unreachable": "{device_name} no ha respondido. Compruebe que el stick USB está al alcance de radio y que la persiana tiene corriente. Si sigue sin responder, elimine la persiana y vuelva a emparejarla.",
+        "premium_wrong_motor": "En la dirección de envío de {device_name} ha respondido otra persiana. Elimine {device_name} y vuelva a emparejarla."
       },
       "progress": {
         "premium_prepare": "Un momento, se está preparando la configuración…",
         "premium_connect": "Home Assistant se está conectando con la persiana…",
-        "premium_confirm": "Comprobando que la conexión quede guardada de forma permanente. Tarda hasta minuto y medio…"
+        "premium_confirm": "Comprobando que la conexión quede guardada de forma permanente. Tarda hasta minuto y medio…",
+        "premium_check": "Comprobando si {device_name} responde…"
       }
     }
   },

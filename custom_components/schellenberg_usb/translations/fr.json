@@ -151,7 +151,8 @@
             "calibrate": "Calibrer le temps de déplacement",
             "bind_remote": "Associer une télécommande",
             "change_remote": "Changer de télécommande",
-            "remove_remote": "Supprimer la télécommande"
+            "remove_remote": "Supprimer la télécommande",
+            "premium_check": "Vérifier la connexion"
           }
         },
         "listen_first": {
@@ -242,6 +243,10 @@
           "data": {
             "device_name": "Nom"
           }
+        },
+        "premium_check": {
+          "title": "Vérification de la connexion",
+          "description": "Home Assistant vérifie si {device_name} répond. Cela prend quelques secondes…"
         }
       },
       "error": {
@@ -274,12 +279,16 @@
         "timed_cal_incomplete": "La calibration est incomplète -- les temps d'ouverture et de fermeture n'ont pas tous deux été mesurés. Veuillez recommencer la calibration.",
         "reconfigure_successful": "Configuration enregistrée avec succès",
         "premium_already_configured": "Ce volet est déjà configuré dans Home Assistant.",
-        "premium_no_enum": "Il ne reste aucune adresse d'émission libre, ou la clé USB n'a pas répondu."
+        "premium_no_enum": "Il ne reste aucune adresse d'émission libre, ou la clé USB n'a pas répondu.",
+        "premium_reachable": "{device_name} a répondu. La connexion fonctionne ✓",
+        "premium_unreachable": "{device_name} n'a pas répondu. Vérifiez que la clé USB est à portée radio et que le volet est alimenté. S'il ne répond toujours pas, supprimez le volet et appairez-le à nouveau.",
+        "premium_wrong_motor": "Un autre volet a répondu sur l'adresse d'émission de {device_name}. Veuillez supprimer {device_name} et l'appairer à nouveau."
       },
       "progress": {
         "premium_prepare": "Un instant, la configuration est en cours de préparation…",
         "premium_connect": "Home Assistant se connecte au volet…",
-        "premium_confirm": "Vérification que la connexion est enregistrée durablement. Cela prend jusqu'à une minute et demie…"
+        "premium_confirm": "Vérification que la connexion est enregistrée durablement. Cela prend jusqu'à une minute et demie…",
+        "premium_check": "Vérification que {device_name} répond…"
       }
     }
   },

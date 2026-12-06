@@ -25,12 +25,14 @@ from .const import (
     CONF_CLOSE_TIME,
     CONF_DEVICE_ID,
     CONF_INITIAL_POSITION,
+    CONF_MOTOR_TYPE,
     CONF_OPEN_TIME,
     CONF_REMOTE_ENUM,
     CONF_REMOTE_ID,
     CONF_SERIAL_PORT,
     DOMAIN,
     LEARN_REMOTE_CAPTURE_TIMEOUT,
+    MOTOR_TYPE_PREMIUM_TUBE,
     SUBENTRY_TYPE_BLIND,
 )
 from .api import DeviceLimitReached
@@ -709,7 +711,11 @@ class SchellenbergPairingSubentryFlow(PremiumTubeSubentryFlow):
         if not subentry.data.get("device_id"):
             return self.async_abort(reason="device_not_found")
         has_remote = bool(subentry.data.get(CONF_REMOTE_ID))
-        if has_remote:
+        if subentry.data.get(CONF_MOTOR_TYPE) == MOTOR_TYPE_PREMIUM_TUBE:
+            # Premium tube motors report every move themselves, so remote
+            # binding is not needed; offer a connection check instead.
+            menu_options = ["calibrate", "premium_check"]
+        elif has_remote:
             menu_options = ["calibrate", "change_remote", "remove_remote"]
         else:
             menu_options = ["calibrate", "bind_remote"]
