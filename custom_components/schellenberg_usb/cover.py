@@ -13,9 +13,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     CONF_CLOSE_TIME,
+    CONF_MOTOR_MODEL,
+    CONF_MOTOR_TYPE,
     CONF_OPEN_TIME,
     CONF_SERIAL_PORT,
     DOMAIN,
+    MOTOR_TYPE_PREMIUM_TUBE,
     SUBENTRY_TYPE_LED,
     SchellenbergConfigEntry,
 )
@@ -94,6 +97,13 @@ async def async_setup_entry(
             )
             continue
 
+        device_model = f"USB Stick Motor ({device_id}/{device_enum})"
+        if subentry.data.get(CONF_MOTOR_TYPE) == MOTOR_TYPE_PREMIUM_TUBE:
+            device_model = (
+                f"Premium tube motor {subentry.data.get(CONF_MOTOR_MODEL, '')}"
+                f" ({device_id}/{device_enum})"
+            )
+
         # Merge persisted calibration (if any) into device_data, but do not override existing subentry.data
         merged_device_data = dict(subentry.data)
         persisted = entry_calibration.get(str(device_id))
@@ -134,7 +144,7 @@ async def async_setup_entry(
             identifiers={(DOMAIN, device_id)},
             name=device_name,
             manufacturer="Schellenberg",
-            model=f"USB Stick Motor ({device_id}/{device_enum})",
+            model=device_model,
         )
 
         _LOGGER.debug(

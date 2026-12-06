@@ -22,9 +22,18 @@ DISPATCH = "custom_components.schellenberg_usb.api.async_dispatcher_send"
 MOTOR_ID = "ABC123"
 
 
+def _connected_api(hass: HomeAssistant) -> SchellenbergUsbApi:
+    """Return an API that behaves as if the stick were connected."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api._transport = MagicMock()
+    api._transport.is_closing.return_value = False
+    api._is_connected = True
+    return api
+
+
 def _premium_api(hass: HomeAssistant) -> SchellenbergUsbApi:
     """Return an API with one registered premium motor (enum 10)."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.register_entity(MOTOR_ID, "10")
     api.register_premium_device(MOTOR_ID)
     return api
@@ -81,7 +90,7 @@ async def test_1f_frame_of_non_premium_device_is_unchanged(
     hass: HomeAssistant,
 ) -> None:
     """Isolation: a registered non-premium device keeps the generic path."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.register_entity(MOTOR_ID, "10")
     with patch(DISPATCH) as mock_send:
         api._handle_message("ss0AABC1231F820100B5")
@@ -93,7 +102,7 @@ async def test_ping_reply_without_pending_ping_is_unchanged(
     hass: HomeAssistant,
 ) -> None:
     """Isolation: an FE frame is only consumed while a ping is pending."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.register_entity(MOTOR_ID, "10")
     with patch(DISPATCH) as mock_send:
         api._handle_message("ss1AABC1231FFEBA00B7")
@@ -113,7 +122,7 @@ def _reply_after_send(api: SchellenbergUsbApi, reply: str | None) -> AsyncMock:
 @pytest.mark.asyncio
 async def test_ping_returns_replying_motor(hass: HomeAssistant) -> None:
     """A ping on enum 10 resolves with the motor replying under enum 1x."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.send_command = _reply_after_send(api, "ss1AABC1231FFEBA00B7")  # type: ignore[method-assign]
     with patch(DISPATCH) as mock_send:
         result = await api.ping_device("10")
@@ -126,7 +135,7 @@ async def test_ping_returns_replying_motor(hass: HomeAssistant) -> None:
 @pytest.mark.asyncio
 async def test_ping_ignores_reply_for_other_enum(hass: HomeAssistant) -> None:
     """A reply whose high nibble does not match the ping enum is not ours."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.send_command = _reply_after_send(api, "ss2AABC1231FFEBA00B7")  # type: ignore[method-assign]
     with patch(DISPATCH):
         result = await api.ping_device("10", timeout=0.05)
@@ -136,10 +145,29 @@ async def test_ping_ignores_reply_for_other_enum(hass: HomeAssistant) -> None:
 @pytest.mark.asyncio
 async def test_ping_times_out_without_reply(hass: HomeAssistant) -> None:
     """No motor answers on an enum nobody learned."""
-    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    api = _connected_api(hass)
     api.send_command = _reply_after_send(api, None)  # type: ignore[method-assign]
     assert await api.ping_device("20", timeout=0.05) is None
     assert api._ping_future is None
+
+
+@pytest.mark.asyncio
+async def test_ping_raises_when_stick_is_offline(hass: HomeAssistant) -> None:
+    """A ping that cannot be sent must not look like "no motor answered"."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    with pytest.raises(ConnectionError):
+        await api.ping_device("12", timeout=0.05)
+    assert api._ping_future is None
+
+
+@pytest.mark.asyncio
+async def test_find_free_enum_does_not_take_enums_while_offline(
+    hass: HomeAssistant,
+) -> None:
+    """Offline, no enum is reported as free: a silent motor may still know it."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    with pytest.raises(ConnectionError):
+        await api.find_free_premium_enum()
 
 
 @pytest.mark.asyncio
