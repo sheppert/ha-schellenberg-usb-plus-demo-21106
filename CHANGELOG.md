@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   ### Removed       — removed features
 -->
 
+### Added
+
+- Premium radio tube motors (Funk-Rollladenmotor PREMIUM, verified with 21106): guided pairing via an already paired handheld remote, with plain-language progress, a pairing check that confirms the motor stored the stick, and live status from every movement (remote, Smart Friends Box or Home Assistant).
+- **Check connection** in the Configure menu of premium tube motors.
+
 ## [1.3.3] - 2026-10-24
 
 ### Fixed

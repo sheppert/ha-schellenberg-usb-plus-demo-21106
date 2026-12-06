@@ -100,7 +100,22 @@ Pairing is performed through the motor's connected Schellenberg remote or wall s
 ### Funk-Rollladenmotoren PREMIUM (radio tube motors)
 **Art.Nr.: 21106, 21110, 21210, 21220, 21240**
 
-Pairing is driven by the connected control device (remote or timer switch). Refer to that device's manual for the exact sequence.
+These motors have a dedicated menu entry: **Premium radio tube motor (pair via handheld remote)**. It is verified with the **21106** only; the other article numbers are not offered yet. You need a handheld remote (e.g. 20016) the motor is already paired with.
+
+1. Choose the motor model and **Pair now (with the handheld remote)**.
+2. On the remote, select the blind's channel, press the **learn pin in the battery compartment**, then **Stop**. The blind usually confirms with a short back-and-forth movement.
+3. Tick the confirmation box and click **Next**. The integration sends allow-pairing (`40`) and checks that the motor answers. It then waits until the motor's learn mode has ended and checks again, so the pairing is known to be stored permanently (takes up to 1.5 minutes).
+4. Name the blind. Calibrate the travel times later via **Configure → Calibrate**.
+
+Notes:
+
+- Only `40` is sent; the pair/direction command `60` is not needed for these motors.
+- The motor reports every movement itself (remote, Smart Friends Box or Home Assistant), so binding a remote is not needed. The blind's **Configure** menu offers **Check connection** instead.
+- Before using a transmit address, the integration checks that no motor still answers on it. A motor removed from Home Assistant keeps its pairing, because the pairing is stored in the motor, not in the stick.
+- A motor that already learned this stick (for example during manual tests) can be added via **Already paired with this USB stick** by entering its transmit address.
+- Positions are time-based, as for the other motor types.
+
+Protocol details for these motors: the status frame is `ss{enum}{id}1F82{state}00{rssi}` with `state` `00` stopped, `01` moving up, `02` moving down. The ping `ss{enum}91F0200` is answered with `ss{e}{id}1FFE{xx}00{rssi}` only by a motor that learned the stick on that enum; the reply enum carries the ping enum's high nibble.
 
 ### Non-bidirectional (timed) motors
 
@@ -199,7 +214,7 @@ echo 'ssXX9000000' > /dev/ttyACM0
 | **Bidirectional** | Motor reports `started moving` and `stopped` events back to the stick | Event-driven — the integration starts and stops the timer automatically |
 | **Timed (non-bidirectional)** | Motor gives no movement feedback | Time-based — the integration drives the motor and measures elapsed time between your button presses during calibration |
 
-With **Pair automatically** the motor is bidirectional; **Pair a motor that's already paired with a remote** creates a timed motor; with **Add manually (already paired)** you choose via the **Bidirectional motor** checkbox when adding the device. Existing motors added before this distinction was introduced are treated as bidirectional.
+With **Pair automatically** the motor is bidirectional; **Pair a motor that's already paired with a remote** creates a timed motor; with **Add manually (already paired)** you choose via the **Bidirectional motor** checkbox when adding the device. Existing motors added before this distinction was introduced are treated as bidirectional. The premium tube motor route always creates a bidirectional motor.
 
 ---
 
