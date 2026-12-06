@@ -332,6 +332,11 @@ class SchellenbergUsbApi:
             else:
                 _LOGGER.warning("Failed to retrieve hub device ID")
 
+            if self._reconnect_attempts:
+                _LOGGER.info(
+                    "Reconnected to the USB stick after %d failed attempts",
+                    self._reconnect_attempts,
+                )
             # Reset backoff on successful connect
             self._reconnect_attempts = 0
             self._reconnect_handle = (
@@ -359,13 +364,25 @@ class SchellenbergUsbApi:
                 name="schellenberg_heartbeat",
             )
         except (serial_asyncio.serial.SerialException, OSError) as err:
-            _LOGGER.error(
-                "Failed to connect to %s: %s. Retrying with backoff",
+            # Reconnecting never gives up (the delay caps at 5 minutes), so
+            # only the first failure of a series is logged as an error; the
+            # retries go to the debug log to keep the log readable while the
+            # stick is unplugged.
+            _LOGGER.log(
+                logging.ERROR if self._reconnect_attempts == 0 else logging.DEBUG,
+                "Failed to connect to %s: %s. Retrying with backoff (attempt %d)",
                 self.port,
                 err,
+                self._reconnect_attempts + 1,
             )
             # Route through the shared single-flight helper: increments
             # _reconnect_attempts once and stores the TimerHandle (CR-01).
+            # Clear the in-flight flag first: _schedule_reconnect() is a no-op
+            # while _is_connecting is set, so calling it with the flag still
+            # True never armed a retry and one failed attempt (e.g. the port
+            # missing for a few seconds after a replug) ended reconnecting
+            # for good, until Home Assistant was restarted.
+            self._is_connecting = False
             self._schedule_reconnect()
         finally:
             self._is_connecting = False

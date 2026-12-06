@@ -842,3 +842,54 @@ async def test_api_pair_device_success(hass: HomeAssistant) -> None:
 
     assert result == ("device_abc123", "10")
     mock_transport.write.assert_called()
+
+
+@pytest.mark.asyncio
+async def test_failed_connect_arms_the_next_reconnect(hass: HomeAssistant) -> None:
+    """A failed open must schedule another attempt, not end reconnecting.
+
+    Regression: _schedule_reconnect() ran while _is_connecting was still set
+    and returned without arming a timer, so after one failed attempt (port
+    briefly missing after a replug) the stick stayed disconnected for good.
+    """
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    with patch(
+        "serial_asyncio_fast.create_serial_connection",
+        new_callable=AsyncMock,
+        side_effect=OSError(2, "No such file or directory"),
+    ):
+        await api.connect()
+
+    assert api._is_connecting is False
+    assert api._reconnect_handle is not None
+    assert api._reconnect_attempts == 1
+    api._reconnect_handle.cancel()
+
+
+@pytest.mark.asyncio
+async def test_only_the_first_failed_connect_is_an_error(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Endless retries must not flood the log: one error, then debug only."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    with (
+        patch(
+            "serial_asyncio_fast.create_serial_connection",
+            new_callable=AsyncMock,
+            side_effect=OSError(2, "No such file or directory"),
+        ),
+        caplog.at_level(logging.DEBUG, logger=_API_LOGGER),
+    ):
+        for _ in range(3):
+            await api.connect()
+            assert api._reconnect_handle is not None
+            api._reconnect_handle.cancel()
+            api._reconnect_handle = None
+
+    failures = [r for r in caplog.records if "Failed to connect" in r.getMessage()]
+    assert [r.levelno for r in failures] == [
+        logging.ERROR,
+        logging.DEBUG,
+        logging.DEBUG,
+    ]
+    assert api._reconnect_attempts == 3

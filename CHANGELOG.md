@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Premium radio tube motors (Funk-Rollladenmotor PREMIUM, verified with 21106): guided pairing via an already paired handheld remote, with plain-language progress, a pairing check that confirms the motor stored the stick, and live status from every movement (remote, Smart Friends Box or Home Assistant).
 - **Check connection** in the Configure menu of premium tube motors.
 
+### Fixed
+
+- The integration now keeps trying to reconnect to the USB stick after a failed attempt. Previously a single failed attempt (for example while the stick was being re-plugged, or while the integration reloaded after adding a device) stopped reconnecting for good, and the stick stayed disconnected until Home Assistant was restarted.
+
 ## [1.3.3] - 2026-10-24
 
 ### Fixed
