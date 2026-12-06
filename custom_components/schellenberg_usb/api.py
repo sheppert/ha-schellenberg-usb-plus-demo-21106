@@ -61,6 +61,7 @@ from .const import (
     PREMIUM_LEARN_QUIET,
     PREMIUM_PING_PAYLOAD,
     PREMIUM_PING_TIMEOUT,
+    PREMIUM_LEARN_SIGNAL_RECENT,
     PREMIUM_LEARN_SIGNAL_SETTLE,
     PREMIUM_REMOTE_WAIT,
     PREMIUM_TEACH_MAX_WAIT,
@@ -115,6 +116,10 @@ class SchellenbergUsbApi:
         self._premium_last_frame: dict[str, float] = {}
         # Pending wait for a handheld remote's learn signal ("40") -> sender id.
         self._learn_signal_future: asyncio.Future[str] | None = None
+        # Last learn signal seen: (loop time of its first frame, sender id).
+        # Lets a pairing accept a remote that was pressed just before the
+        # wait started, and times the stick's "40" from the remote's signal.
+        self._last_learn_signal: tuple[float, str] | None = None
         # Pending wait for the end of one transmission: "t0" (sent) or "tE".
         self._tx_ack_future: asyncio.Future[str] | None = None
         self._is_connecting = False
@@ -548,15 +553,23 @@ class SchellenbergUsbApi:
                 # Teach-in: a pending premium pairing waits for the learn
                 # signal ("40") of a handheld remote. Observe only; the frame
                 # continues through the normal gates unchanged.
-                if (
-                    command == CMD_ALLOW_PAIRING
-                    and self._learn_signal_future is not None
-                    and not self._learn_signal_future.done()
-                ):
-                    _LOGGER.debug(
-                        "Learn signal from remote %s (enum=%s)", device_id, device_enum
-                    )
-                    self._safe_resolve_future(self._learn_signal_future, device_id)
+                if command == CMD_ALLOW_PAIRING:
+                    now = self.hass.loop.time()
+                    last = self._last_learn_signal
+                    # A burst repeats the frame ~9 times within ~1 s: keep the
+                    # time of its first frame.
+                    if last is None or last[1] != device_id or now - last[0] > 2.0:
+                        self._last_learn_signal = (now, device_id)
+                    if (
+                        self._learn_signal_future is not None
+                        and not self._learn_signal_future.done()
+                    ):
+                        _LOGGER.debug(
+                            "Learn signal from remote %s (enum=%s)",
+                            device_id,
+                            device_enum,
+                        )
+                        self._safe_resolve_future(self._learn_signal_future, device_id)
 
                 # [GATE 0] — premium tube motors ("1F" frames). Ping replies are
                 # consumed here (the replying motor may not be registered yet,
@@ -1223,7 +1236,10 @@ class SchellenbergUsbApi:
     ) -> str | None:
         """Wait for a handheld remote's learn signal ("40").
 
-        Returns the remote's id, or None when no learn signal arrived in time.
+        A learn signal that arrived up to PREMIUM_LEARN_SIGNAL_RECENT seconds
+        before the call also counts: users often press the remote before they
+        click Next. Returns the remote's id, or None when no learn signal
+        arrived in time.
 
         Raises:
             ConnectionError: if the stick is not connected (it would never
@@ -1231,6 +1247,14 @@ class SchellenbergUsbApi:
         """
         if not self.is_connected:
             raise ConnectionError("Serial port not connected, cannot listen")
+        last = self._last_learn_signal
+        if last is not None and self.hass.loop.time() - last[0] <= (
+            PREMIUM_LEARN_SIGNAL_RECENT
+        ):
+            _LOGGER.debug(
+                "Using learn signal from remote %s received just before", last[1]
+            )
+            return last[1]
         future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
         self._learn_signal_future = future
         try:
@@ -1250,12 +1274,18 @@ class SchellenbergUsbApi:
         """Teach the stick to a premium motor right after the remote's learn signal.
 
         Call this as soon as premium_wait_learn_signal() returned: the motor
-        only accepts a new sender for roughly 10 seconds. Waits `settle`
-        seconds for the remote's burst to end, sends allow-pairing (40) on the
+        only accepts a new sender for roughly 10 seconds. Waits until `settle`
+        seconds after the remote's learn signal have passed, sends allow-pairing (40) on the
         enum (again if the stick reports busy), then pings until the motor
         answers or `max_wait` seconds have passed. Returns the motor's device
         id, or None if nobody answered.
         """
+        # Time the "40" from the remote's signal, not from this call: the
+        # motor only accepts a new sender for about 10 seconds after it.
+        if self._last_learn_signal is not None:
+            elapsed = self.hass.loop.time() - self._last_learn_signal[0]
+            _LOGGER.debug("Remote learn signal was %.1f s ago", elapsed)
+            settle = max(0.0, settle - elapsed)
         await asyncio.sleep(settle)
         for attempt in range(1, PREMIUM_TX_ATTEMPTS + 1):
             _LOGGER.debug(

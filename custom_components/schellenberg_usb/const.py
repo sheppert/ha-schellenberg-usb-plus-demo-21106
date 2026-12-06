@@ -169,7 +169,9 @@ PREMIUM_PING_TIMEOUT = 5.0  # seconds; real replies arrive within ~1 s
 # its channel, the motor then accepts a new sender for roughly 10 seconds.
 # Home Assistant waits for that frame and sends its own "40" right after.
 PREMIUM_REMOTE_WAIT = 120.0  # seconds to wait for the remote's learn signal
-PREMIUM_LEARN_SIGNAL_SETTLE = 3.0  # pause after the remote's burst before "40"
+PREMIUM_LEARN_SIGNAL_SETTLE = 1.5  # seconds after the remote's signal before "40"
+# (the Smart Friends Box sends its "40" 1.4 s after the remote's)
+PREMIUM_LEARN_SIGNAL_RECENT = 7.0  # an earlier learn signal still counts if younger
 PREMIUM_TX_ACK_TIMEOUT = 3.0  # seconds to wait for t0/tE of one transmission
 PREMIUM_TX_ATTEMPTS = 3  # tries for "40" when the stick reports busy (tE)
 PREMIUM_TEACH_MAX_WAIT = 60.0  # seconds of pinging after "40" until an answer

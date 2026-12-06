@@ -209,21 +209,13 @@
           "title": "Préparation",
           "description": "Un instant, la configuration est en cours de préparation…"
         },
-        "premium_instructions": {
-          "title": "Préparer la télécommande",
-          "description": "Pour cette étape, vous avez besoin de la télécommande avec laquelle vous commandez déjà ce volet. N'appuyez encore sur rien.\n\nCochez la case et cliquez sur **Suivant**. Home Assistant vous indique ensuite sur quoi appuyer et écoute le signal d'apprentissage de la télécommande.",
-          "data": {
-            "remote_ready": "J'ai la télécommande de ce volet à portée de main"
-          },
-          "submit": "Suivant"
-        },
         "premium_wait_remote": {
           "title": "Mettre le volet en mode apprentissage",
-          "description": "Home Assistant écoute maintenant votre télécommande.\n\n1. Sélectionnez le canal de ce volet sur la télécommande.\n2. Appuyez sur la **broche d'apprentissage dans le compartiment à piles**, puis sur la **touche Stop**. Le volet confirme généralement par un bref aller-retour.\n\nDès que Home Assistant reçoit le signal d'apprentissage, il se connecte lui-même au volet. Ne mettez qu'un seul volet à la fois en mode apprentissage."
+          "description": "Home Assistant écoute maintenant la télécommande que vous utilisez déjà pour ce volet.\n\n1. Sélectionnez le canal de ce volet sur la télécommande.\n2. Appuyez sur la **broche d'apprentissage dans le compartiment à piles**, puis sur la **touche Stop**. Le volet confirme généralement par un bref aller-retour.\n\nDès que Home Assistant reçoit le signal d'apprentissage, il se connecte lui-même au volet. Ne mettez qu'un seul volet à la fois en mode apprentissage."
         },
         "premium_connect": {
           "title": "Connexion en cours",
-          "description": "Le signal d'apprentissage de votre télécommande est arrivé ✓\n\nHome Assistant se connecte maintenant au volet. Cela peut prendre jusqu'à une minute…"
+          "description": "Le signal d'apprentissage de votre télécommande est arrivé ✓ Vous pouvez maintenant désactiver le mode apprentissage de la télécommande ; Home Assistant n'en a plus besoin.\n\nHome Assistant se connecte maintenant au volet. Cela peut prendre jusqu'à une minute…"
         },
         "premium_confirm": {
           "title": "Vérification de la connexion",
@@ -271,7 +263,6 @@
         "remote_capture_timeout": "Aucune télécommande détectée — appuyez sur un bouton dans la fenêtre d'écoute.",
         "remote_capture_disconnected": "La clé USB s'est déconnectée — reconnectez-la et réessayez.",
         "hub_not_loaded": "Le hub USB n'est pas chargé. Veuillez vérifier la configuration du hub et réessayer.",
-        "premium_remote_required": "Cette option ne fonctionne qu'avec une télécommande à laquelle le volet est déjà appairé. Mettez d'abord le volet en mode apprentissage, puis cochez la case.",
         "premium_no_answer": "Le volet n'a pas répondu. Vérifiez que le bon canal a été sélectionné et que le volet est en mode apprentissage (broche d'apprentissage, puis Stop).",
         "premium_not_confirmed": "Le volet a d'abord répondu, mais la connexion n'a pas pu être confirmée durablement.",
         "premium_adopt_no_answer": "Aucun volet n'a répondu sur cette adresse. Vérifiez l'adresse d'émission ou appairez à nouveau le volet.",

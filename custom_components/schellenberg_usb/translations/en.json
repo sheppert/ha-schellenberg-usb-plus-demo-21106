@@ -209,21 +209,13 @@
           "title": "Getting ready",
           "description": "One moment, the setup is being prepared…"
         },
-        "premium_instructions": {
-          "title": "Get the handheld remote ready",
-          "description": "For this step you need the handheld remote you already use for this blind. Please do not press anything on it yet.\n\nTick the box and click **Next**. Home Assistant then tells you what to press and listens for the remote's learn signal.",
-          "data": {
-            "remote_ready": "I have the handheld remote for this blind at hand"
-          },
-          "submit": "Next"
-        },
         "premium_wait_remote": {
           "title": "Put the blind into learn mode",
-          "description": "Home Assistant is now listening for your handheld remote.\n\n1. Select the blind's channel on the remote.\n2. Press the **learn pin in the battery compartment**, then the **Stop button**. The blind usually confirms with a short back-and-forth movement.\n\nAs soon as Home Assistant receives the learn signal, it connects to the blind on its own. Please put only one blind into learn mode at a time."
+          "description": "Home Assistant is now listening for the handheld remote you already use for this blind.\n\n1. Select the blind's channel on the remote.\n2. Press the **learn pin in the battery compartment**, then the **Stop button**. The blind usually confirms with a short back-and-forth movement.\n\nAs soon as Home Assistant receives the learn signal, it connects to the blind on its own. Please put only one blind into learn mode at a time."
         },
         "premium_connect": {
           "title": "Connecting",
-          "description": "The learn signal of your remote has arrived ✓\n\nHome Assistant is now connecting to the blind. This can take up to a minute…"
+          "description": "The learn signal of your remote has arrived ✓ You can switch the remote's learn mode off again now; Home Assistant does not need it any more.\n\nHome Assistant is now connecting to the blind. This can take up to a minute…"
         },
         "premium_confirm": {
           "title": "Checking the connection",
@@ -271,7 +263,6 @@
         "remote_capture_timeout": "No remote detected — press a button within the listening window.",
         "remote_capture_disconnected": "The USB stick disconnected — reconnect and try again.",
         "hub_not_loaded": "The USB hub is not loaded. Please check the hub setup and try again.",
-        "premium_remote_required": "This option only works with a handheld remote the blind is already paired with. Please put the blind into learn mode first, then tick the box.",
         "premium_no_answer": "The blind did not answer. Check that the right channel was selected and that the blind is in learn mode (learn pin, then Stop).",
         "premium_not_confirmed": "The blind answered at first, but the connection could not be confirmed permanently.",
         "premium_adopt_no_answer": "No blind answered on this address. Check the transmit address or pair the blind again.",

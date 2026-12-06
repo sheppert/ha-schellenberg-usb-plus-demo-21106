@@ -209,21 +209,13 @@
           "title": "Preparando",
           "description": "Un momento, se está preparando la configuración…"
         },
-        "premium_instructions": {
-          "title": "Tenga a mano el mando",
-          "description": "Para este paso necesita el mando a distancia con el que ya maneja esta persiana. Por favor, no pulse nada todavía.\n\nMarque la casilla y haga clic en **Siguiente**. Home Assistant le indicará qué pulsar y escuchará la señal de aprendizaje del mando.",
-          "data": {
-            "remote_ready": "Tengo a mano el mando de esta persiana"
-          },
-          "submit": "Siguiente"
-        },
         "premium_wait_remote": {
           "title": "Poner la persiana en modo de aprendizaje",
-          "description": "Home Assistant está escuchando su mando.\n\n1. Seleccione en el mando el canal de esta persiana.\n2. Pulse el **pin de aprendizaje del compartimento de las pilas** y después el **botón Stop**. La persiana suele confirmarlo con un breve movimiento de ida y vuelta.\n\nEn cuanto Home Assistant reciba la señal de aprendizaje, se conectará por sí mismo a la persiana. Ponga solo una persiana a la vez en modo de aprendizaje."
+          "description": "Home Assistant ya está escuchando el mando a distancia que ya utiliza para esta persiana.\n\n1. Seleccione en el mando el canal de esta persiana.\n2. Pulse el **pin de aprendizaje del compartimento de las pilas** y después el **botón Stop**. La persiana suele confirmarlo con un breve movimiento de ida y vuelta.\n\nEn cuanto Home Assistant reciba la señal de aprendizaje, se conectará por sí mismo a la persiana. Ponga solo una persiana a la vez en modo de aprendizaje."
         },
         "premium_connect": {
           "title": "Conectando",
-          "description": "La señal de aprendizaje de su mando ha llegado ✓\n\nHome Assistant se está conectando a la persiana. Puede tardar hasta un minuto…"
+          "description": "La señal de aprendizaje de su mando ha llegado ✓ Ya puede desactivar el modo de aprendizaje del mando; Home Assistant ya no lo necesita.\n\nHome Assistant se está conectando a la persiana. Puede tardar hasta un minuto…"
         },
         "premium_confirm": {
           "title": "Comprobando la conexión",
@@ -271,7 +263,6 @@
         "remote_capture_timeout": "Mando no detectado — pulse un botón dentro de la ventana de escucha.",
         "remote_capture_disconnected": "El stick USB se desconectó — reconéctelo e inténtelo de nuevo.",
         "hub_not_loaded": "El hub USB no está cargado. Compruebe la configuración del hub e inténtelo de nuevo.",
-        "premium_remote_required": "Esta opción solo funciona con un mando a distancia con el que la persiana ya esté emparejada. Ponga primero la persiana en modo de aprendizaje y después marque la casilla.",
         "premium_no_answer": "La persiana no ha respondido. Compruebe que se eligió el canal correcto y que la persiana está en modo de aprendizaje (pin de aprendizaje y después Stop).",
         "premium_not_confirmed": "La persiana respondió al principio, pero no se pudo confirmar la conexión de forma permanente.",
         "premium_adopt_no_answer": "Ninguna persiana ha respondido en esta dirección. Compruebe la dirección de envío o vuelva a emparejar la persiana.",

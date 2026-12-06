@@ -37,8 +37,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-CONF_REMOTE_READY = "remote_ready"
-
 
 class PremiumTubeSubentryFlow(ConfigSubentryFlow):
     """Subentry flow steps for premium tube motors."""
@@ -165,7 +163,7 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
             return self.async_show_progress_done(next_step_id="premium_offline")
         if self._premium_enum is None:
             return self.async_show_progress_done(next_step_id="premium_no_enum")
-        return self.async_show_progress_done(next_step_id="premium_instructions")
+        return self.async_show_progress_done(next_step_id="premium_wait_remote")
 
     async def async_step_premium_no_enum(
         self, user_input: dict[str, Any] | None = None
@@ -178,27 +176,6 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """The USB stick is not connected."""
         return self.async_abort(reason="premium_stick_offline")
-
-    async def async_step_premium_instructions(
-        self, user_input: dict[str, Any] | None = None
-    ) -> SubentryFlowResult:
-        """Explain the learn mode; require a remote the motor already knows."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            if user_input.get(CONF_REMOTE_READY):
-                return await self.async_step_premium_wait_remote()
-            errors["base"] = "premium_remote_required"
-        return self.async_show_form(
-            step_id="premium_instructions",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_REMOTE_READY, default=False
-                    ): selector.BooleanSelector(),
-                }
-            ),
-            errors=errors,
-        )
 
     async def async_step_premium_wait_remote(
         self, user_input: dict[str, Any] | None = None
@@ -289,7 +266,7 @@ class PremiumTubeSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Explain the failure in plain words and offer a retry."""
         if user_input is not None:
-            return await self.async_step_premium_instructions()
+            return await self.async_step_premium_wait_remote()
         return self.async_show_form(
             step_id="premium_failed",
             data_schema=vol.Schema({}),

@@ -138,6 +138,52 @@ async def test_wait_learn_signal_ignores_other_commands(hass: HomeAssistant) -> 
 
 
 @pytest.mark.asyncio
+async def test_wait_learn_signal_accepts_a_press_just_before(
+    hass: HomeAssistant,
+) -> None:
+    """Live test: the remote was pressed 4 s before Next; that must still count."""
+    api = _connected_api(hass)
+    with patch("custom_components.schellenberg_usb.api.async_dispatcher_send"):
+        api._handle_message("ss21DEF4564002200CBB")
+    assert await api.premium_wait_learn_signal(timeout=0.1) == "DEF456"
+
+
+@pytest.mark.asyncio
+async def test_wait_learn_signal_ignores_an_old_press(hass: HomeAssistant) -> None:
+    """A learn signal older than the motor's learn window is not reused."""
+    api = _connected_api(hass)
+    api._last_learn_signal = (hass.loop.time() - 30.0, "DEF456")
+    assert await api.premium_wait_learn_signal(timeout=0.05) is None
+
+
+@pytest.mark.asyncio
+async def test_learn_signal_burst_keeps_its_first_frame_time(
+    hass: HomeAssistant,
+) -> None:
+    """The ~9 repeats of one press do not move the signal time forward."""
+    api = _connected_api(hass)
+    with patch("custom_components.schellenberg_usb.api.async_dispatcher_send"):
+        api._handle_message("ss21DEF4564002200CBB")
+        first = api._last_learn_signal
+        await asyncio.sleep(0.05)
+        api._handle_message("ss21DEF45640022004BB")
+    assert api._last_learn_signal == first
+
+
+@pytest.mark.asyncio
+async def test_premium_teach_times_40_from_the_remote_signal(
+    hass: HomeAssistant,
+) -> None:
+    """When the remote's signal is already older than settle, 40 goes out at once."""
+    api = _acking_api(hass, ["t0"])
+    api.ping_device = AsyncMock(return_value=MOTOR_ID)  # type: ignore[method-assign]
+    api._last_learn_signal = (hass.loop.time() - 5.0, "DEF456")
+    start = hass.loop.time()
+    assert await api.premium_teach("12", settle=1.5) == MOTOR_ID
+    assert hass.loop.time() - start < 1.0
+
+
+@pytest.mark.asyncio
 async def test_wait_learn_signal_needs_a_connected_stick(hass: HomeAssistant) -> None:
     """Offline, the stick cannot hear the remote: report it, do not wait."""
     api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
@@ -288,19 +334,16 @@ async def test_model_selection_leads_to_route_menu(
 async def test_teach_happy_path_creates_premium_blind(
     hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
 ) -> None:
-    """Prepare, instructions, connect, confirm and name create the blind."""
+    """Prepare, wait for the remote, connect, confirm and name create the blind."""
     flow = _flow(hass, hub_entry, api)
 
     done = await _run_progress(flow.async_step_premium_teach)
     assert done["type"] == FlowResultType.SHOW_PROGRESS_DONE
-    assert done["step_id"] == "premium_instructions"
+    # The remote's steps are shown and listened for right after the preparation.
+    assert done["step_id"] == "premium_wait_remote"
     api.find_free_premium_enum.assert_awaited_once_with({"10"})
 
-    form = await flow.async_step_premium_instructions(None)
-    assert form["step_id"] == "premium_instructions"
-
-    started = await flow.async_step_premium_instructions({"remote_ready": True})
-    done = await _finish(flow.async_step_premium_wait_remote, started)
+    done = await _run_progress(flow.async_step_premium_wait_remote)
     assert done["step_id"] == "premium_connect"
     api.premium_wait_learn_signal.assert_awaited_once_with()
     api.premium_teach.assert_not_awaited()  # nothing is sent before the remote
@@ -327,18 +370,6 @@ async def test_teach_happy_path_creates_premium_blind(
 
 
 @pytest.mark.asyncio
-async def test_instructions_require_the_remote(
-    hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
-) -> None:
-    """Without the remote confirmation the flow does not transmit."""
-    flow = _flow(hass, hub_entry, api)
-    flow._premium_enum = "12"
-    result = await flow.async_step_premium_instructions({"remote_ready": False})
-    assert result["errors"] == {"base": "premium_remote_required"}
-    api.premium_teach.assert_not_awaited()
-
-
-@pytest.mark.asyncio
 async def test_missing_learn_signal_offers_a_retry(
     hass: HomeAssistant, hub_entry: ConfigEntry, api: MagicMock
 ) -> None:
@@ -351,8 +382,9 @@ async def test_missing_learn_signal_offers_a_retry(
     failed = await flow.async_step_premium_failed(None)
     assert failed["errors"] == {"base": "premium_no_learn_signal"}
     api.premium_teach.assert_not_awaited()
-    retry = await flow.async_step_premium_failed({})
-    assert retry["step_id"] == "premium_instructions"
+    await flow.async_step_premium_failed({})
+    # The retry listens for the remote again right away.
+    assert api.premium_wait_learn_signal.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -394,8 +426,10 @@ async def test_failures_offer_a_retry(
 
     failed = await flow.async_step_premium_failed(None)
     assert failed["errors"] == {"base": error}
-    retry = await flow.async_step_premium_failed({})
-    assert retry["step_id"] == "premium_instructions"
+    api.premium_wait_learn_signal.assert_not_awaited()
+    await flow.async_step_premium_failed({})
+    # The retry starts over by listening for the remote's learn signal.
+    api.premium_wait_learn_signal.assert_awaited_once_with()
 
 
 @pytest.mark.asyncio
