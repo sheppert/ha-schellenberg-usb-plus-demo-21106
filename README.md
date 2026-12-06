@@ -102,11 +102,10 @@ Pairing is performed through the motor's connected Schellenberg remote or wall s
 
 These motors have a dedicated menu entry: **Premium radio tube motor (pair via handheld remote)**. It is verified with the **21106** only; the other article numbers are not offered yet. You need a handheld remote (e.g. 20016) the motor is already paired with.
 
-1. Choose the motor model and **Pair now (with the handheld remote)**.
-2. Have the remote at hand, tick the confirmation box and click **Next**. Do not press anything on the remote yet.
-3. Home Assistant now listens for the remote. On the remote, select the blind's channel, press the **learn pin in the battery compartment**, then **Stop**. The blind usually confirms with a short back-and-forth movement.
-4. As soon as the stick receives the remote's learn signal, the integration sends allow-pairing (`40`) itself and pings until the motor answers. It then waits until the motor's learn mode has ended and checks again, so the pairing is known to be stored permanently (takes up to 1.5 minutes).
-5. Name the blind. Calibrate the travel times later via **Configure → Calibrate**.
+1. Have the remote at hand. Choose the motor model and **Pair now (with the handheld remote)**.
+2. After a short preparation Home Assistant shows what to do on the remote and listens for it from that moment on. On the remote, select the blind's channel, press the **learn pin in the battery compartment**, then **Stop**. The blind usually confirms with a short back-and-forth movement.
+3. As soon as the stick receives the remote's learn signal, the integration sends allow-pairing (`40`) itself and pings until the motor answers. It then waits until the motor's learn mode has ended and checks again, so the pairing is known to be stored permanently (takes up to 1.5 minutes).
+4. Name the blind. Calibrate the travel times later via **Configure → Calibrate**.
 
 Notes:
 
