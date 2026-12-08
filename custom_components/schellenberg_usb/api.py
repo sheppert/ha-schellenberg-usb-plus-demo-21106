@@ -65,12 +65,14 @@ from .const import (
     PREMIUM_LEARN_SIGNAL_SETTLE,
     PREMIUM_REMOTE_WAIT,
     PREMIUM_TEACH_MAX_WAIT,
-    PREMIUM_TX_ACK_TIMEOUT,
     PREMIUM_TX_ATTEMPTS,
     RECONNECT_BACKOFF_BASE,
     RECONNECT_BACKOFF_CAP,
     REMOTE_DEDUP_WINDOW,
     RETRY_DELAY,
+    TX_ACK_TIMEOUT,
+    TX_ATTEMPTS,
+    TX_BUSY_DELAY,
     RETRY_QUEUE_CAP,
     SIGNAL_DEVICE_EVENT,
     SIGNAL_REMOTE_EVENT,
@@ -112,6 +114,8 @@ class SchellenbergUsbApi:
         # Pending premium ping: (reply enum high nibble, future -> motor id).
         self._ping_future: tuple[str, asyncio.Future[str]] | None = None
         self._ping_lock = asyncio.Lock()
+        # Radio frames go out one at a time (see _transmit).
+        self._tx_lock = asyncio.Lock()
         # Loop time of the last "1F" frame per device id (learn-mode detection).
         self._premium_last_frame: dict[str, float] = {}
         # Pending wait for a handheld remote's learn signal ("40") -> sender id.
@@ -1174,9 +1178,10 @@ class SchellenbergUsbApi:
             future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
             self._ping_future = (device_enum[:1], future)
             try:
-                await self.send_command(
-                    f"{CMD_TRANSMIT}{device_enum}9{CMD_PREMIUM}{PREMIUM_PING_PAYLOAD}",
-                    track_retry=False,
+                # In turn with other frames: a ping dropped with tE would
+                # look like "no motor on this enum".
+                await self._transmit(
+                    f"{CMD_TRANSMIT}{device_enum}9{CMD_PREMIUM}{PREMIUM_PING_PAYLOAD}"
                 )
                 return await asyncio.wait_for(future, timeout=timeout)
             except TimeoutError:
@@ -1215,18 +1220,47 @@ class SchellenbergUsbApi:
             self._safe_resolve_future(self._tx_ack_future, result)
 
     async def _send_and_wait_tx(self, command: str) -> str | None:
-        """Send one frame and wait until the stick reports t0 or tE.
+        """Send one frame once, in turn, and wait for t0 or tE.
 
         Returns "t0" (transmitted), "tE" (stick busy, frame dropped) or None
-        when no answer came in time. Bypasses the retry queue: callers decide
+        when the stick is offline or no answer came in time. Callers decide
         themselves whether a busy stick is worth another try.
         """
+        async with self._tx_lock:
+            return await self._write_and_wait_tx(command)
+
+    async def _transmit(self, command: str) -> str | None:
+        """Send one radio frame, in turn, again while the stick is busy.
+
+        The stick transmits one frame at a time (~1.2 s) and drops a frame
+        written meanwhile with tE. Writing several frames at once, as one
+        Home Assistant call for several covers does, therefore moved only
+        the first motor. Frames now wait for the previous one's t0.
+        """
+        async with self._tx_lock:
+            for attempt in range(1, TX_ATTEMPTS + 1):
+                result = await self._write_and_wait_tx(command)
+                if result != "tE":
+                    return result
+                _LOGGER.debug(
+                    "Stick busy (tE), sending %s again (attempt %d)", command, attempt
+                )
+                await asyncio.sleep(TX_BUSY_DELAY)
+            _LOGGER.warning("Stick stayed busy, command dropped: %s", command)
+            return "tE"
+
+    async def _write_and_wait_tx(self, command: str) -> str | None:
+        """Write one frame and wait for t0/tE; the caller holds _tx_lock."""
+        if self._transport is None or self._transport.is_closing():
+            _LOGGER.warning("Serial port not connected. Command dropped: %s", command)
+            return None
         future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
         self._tx_ack_future = future
         try:
             await self.send_command(command, track_retry=False)
-            return await asyncio.wait_for(future, timeout=PREMIUM_TX_ACK_TIMEOUT)
+            return await asyncio.wait_for(future, timeout=TX_ACK_TIMEOUT)
         except TimeoutError:
+            _LOGGER.debug("No transmit confirmation for %s", command)
             return None
         finally:
             self._tx_ack_future = None
@@ -1364,7 +1398,7 @@ class SchellenbergUsbApi:
         # XX = device enum, 9 = number of messages, AA = command, ZZZ = padding
         command = f"{CMD_TRANSMIT}{device_enum}9{action}0000"
         _LOGGER.debug("Sending blind control: %s", command)
-        await self.send_command(command)
+        await self._transmit(command)
 
     def initialize_next_device_enum(self) -> str | None:
         """Get the next available device enum based on registered devices.

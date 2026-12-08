@@ -172,7 +172,6 @@ PREMIUM_REMOTE_WAIT = 180.0  # seconds to wait for the remote's learn signal
 PREMIUM_LEARN_SIGNAL_SETTLE = 1.5  # seconds after the remote's signal before "40"
 # (the Smart Friends Box sends its "40" 1.4 s after the remote's)
 PREMIUM_LEARN_SIGNAL_RECENT = 7.0  # an earlier learn signal still counts if younger
-PREMIUM_TX_ACK_TIMEOUT = 3.0  # seconds to wait for t0/tE of one transmission
 PREMIUM_TX_ATTEMPTS = 3  # tries for "40" when the stick reports busy (tE)
 PREMIUM_TEACH_MAX_WAIT = 60.0  # seconds of pinging after "40" until an answer
 # Learn mode: the motor repeats its status every 4-8 s for ~30 s after "40".
@@ -187,6 +186,12 @@ CONF_INITIAL_POSITION = "initial_position"  # int 0-100; timed motors only
 # Retry queue (replaces single-slot _pending_retry_command)
 RETRY_QUEUE_CAP = 16  # D-01: bounded backlog cap (commands)
 RETRY_DELAY = 0.1  # seconds — same as old 100ms retry delay
+
+# One radio frame at a time: the stick answers a frame written while it is
+# still transmitting with tE and drops it, so motor commands wait for t0.
+TX_ACK_TIMEOUT = 3.0  # seconds to wait for t0/tE (a frame takes ~1.2 s)
+TX_ATTEMPTS = 3  # sends of one frame while the stick reports busy (tE)
+TX_BUSY_DELAY = 0.5  # seconds between sends after tE
 
 # Frozen-stick heartbeat
 HEARTBEAT_INTERVAL = 120  # seconds — D-06

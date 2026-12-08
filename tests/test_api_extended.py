@@ -23,6 +23,18 @@ from custom_components.schellenberg_usb.const import (
 )
 
 _API_LOGGER = "custom_components.schellenberg_usb.api"
+
+
+def _acking_transport(hass: HomeAssistant, api: SchellenbergUsbApi) -> MagicMock:
+    """Return a transport whose stick confirms every frame with t0."""
+    transport = MagicMock()
+    transport.is_closing = MagicMock(return_value=False)
+    transport.write.side_effect = lambda _data: hass.loop.call_soon(
+        api._handle_message, "t0"
+    )
+    return transport
+
+
 _AGE_RE = re.compile(r"last_traffic_age_s=(\d+\.\d)")
 
 
@@ -31,8 +43,7 @@ async def test_api_control_blind_up(hass: HomeAssistant) -> None:
     """Test sending up command to blind."""
     api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
 
-    mock_transport = MagicMock()
-    mock_transport.is_closing = MagicMock(return_value=False)
+    mock_transport = _acking_transport(hass, api)
     api._transport = mock_transport
 
     await api.control_blind("10", CMD_UP)
@@ -49,8 +60,7 @@ async def test_api_control_blind_down(hass: HomeAssistant) -> None:
     """Test sending down command to blind."""
     api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
 
-    mock_transport = MagicMock()
-    mock_transport.is_closing = MagicMock(return_value=False)
+    mock_transport = _acking_transport(hass, api)
     api._transport = mock_transport
 
     await api.control_blind("11", CMD_DOWN)
@@ -66,8 +76,7 @@ async def test_api_control_blind_stop(hass: HomeAssistant) -> None:
     """Test sending stop command to blind."""
     api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
 
-    mock_transport = MagicMock()
-    mock_transport.is_closing = MagicMock(return_value=False)
+    mock_transport = _acking_transport(hass, api)
     api._transport = mock_transport
 
     await api.control_blind("12", CMD_STOP)
@@ -83,8 +92,7 @@ async def test_api_control_blind_invalid_action(hass: HomeAssistant) -> None:
     """Test control blind with invalid action."""
     api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
 
-    mock_transport = MagicMock()
-    mock_transport.is_closing = MagicMock(return_value=False)
+    mock_transport = _acking_transport(hass, api)
     api._transport = mock_transport
 
     await api.control_blind("10", "99")
@@ -893,3 +901,76 @@ async def test_only_the_first_failed_connect_is_an_error(
         logging.DEBUG,
     ]
     assert api._reconnect_attempts == 3
+
+
+@pytest.mark.asyncio
+async def test_commands_for_several_covers_go_out_one_after_another(
+    hass: HomeAssistant,
+) -> None:
+    """One call for four covers moved only the first one.
+
+    The stick drops a frame written while it still transmits the previous
+    one (tE). Frames now wait for the previous frame's t0.
+    """
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    transport = MagicMock()
+    transport.is_closing = MagicMock(return_value=False)
+    api._transport = transport
+
+    def written() -> list[str]:
+        return [c.args[0].decode().strip() for c in transport.write.call_args_list]
+
+    tasks = [
+        hass.async_create_task(api.control_blind(enum, CMD_UP))
+        for enum in ("14", "15", "16", "17")
+    ]
+    await asyncio.sleep(0)
+    assert written() == [f"ss149{CMD_UP}0000"]  # only the first frame so far
+    for count in range(2, 5):
+        api._handle_message("t0")
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        assert len(written()) == count
+    api._handle_message("t0")
+    await asyncio.gather(*tasks)
+    assert written() == [f"ss{e}9{CMD_UP}0000" for e in ("14", "15", "16", "17")]
+
+
+@pytest.mark.asyncio
+async def test_command_is_sent_again_while_the_stick_is_busy(
+    hass: HomeAssistant,
+) -> None:
+    """A frame the stick dropped with tE goes out again."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    acks = iter(["tE", "t0"])
+    transport = MagicMock()
+    transport.is_closing = MagicMock(return_value=False)
+    transport.write.side_effect = lambda _data: hass.loop.call_soon(
+        api._handle_message, next(acks)
+    )
+    api._transport = transport
+    with patch("custom_components.schellenberg_usb.api.TX_BUSY_DELAY", 0):
+        await api.control_blind("14", CMD_DOWN)
+    assert transport.write.call_count == 2
+    assert api._retry_queue.empty()  # not also re-fired by the retry queue
+
+
+@pytest.mark.asyncio
+async def test_command_is_dropped_when_the_stick_stays_busy(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """After TX_ATTEMPTS busy answers the command is given up and logged."""
+    api = SchellenbergUsbApi(hass, "/dev/ttyUSB0")
+    transport = MagicMock()
+    transport.is_closing = MagicMock(return_value=False)
+    transport.write.side_effect = lambda _data: hass.loop.call_soon(
+        api._handle_message, "tE"
+    )
+    api._transport = transport
+    with (
+        patch("custom_components.schellenberg_usb.api.TX_BUSY_DELAY", 0),
+        caplog.at_level(logging.WARNING, logger=_API_LOGGER),
+    ):
+        await api.control_blind("14", CMD_STOP)
+    assert transport.write.call_count == 3
+    assert f"Stick stayed busy, command dropped: ss149{CMD_STOP}0000" in caplog.text

@@ -110,11 +110,13 @@ async def test_ping_reply_without_pending_ping_is_unchanged(
 
 
 def _reply_after_send(api: SchellenbergUsbApi, reply: str | None) -> AsyncMock:
-    """Mock send_command; feed `reply` back as a received frame."""
+    """Mock send_command; confirm the transmission and feed `reply` back."""
 
     async def _send(command: str, **_: Any) -> None:
+        loop = asyncio.get_running_loop()
+        loop.call_soon(api._handle_message, "t0")
         if reply is not None:
-            asyncio.get_running_loop().call_soon(api._handle_message, reply)
+            loop.call_soon(api._handle_message, reply)
 
     return AsyncMock(side_effect=_send)
 
